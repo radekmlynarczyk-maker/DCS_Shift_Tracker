@@ -1,0 +1,19 @@
+## .NET / Visual Studio
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.userprefs
+*.log
+## Publikacja i pakiety
+publish/
+*.nupkg
+## Lokalne pliki bazy / sekrety
+appsettings.Development.json
+secrets.json
+*.mdf
+*.ldf
+## System
+.DS_Store
+Thumbs.db
