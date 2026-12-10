@@ -1,0 +1,33 @@
+@model LoginViewModel
+@{ ViewData["Title"] = "Logowanie"; }
+
+<div class="row justify-content-center">
+    <div class="col-12 col-md-6 col-lg-4">
+        <div class="card shadow-sm mt-3">
+            <div class="card-body p-4">
+                <h4 class="mb-1"><i class="bi bi-cpu text-info"></i> DCS Shift Tracker</h4>
+                <p class="text-secondary small mb-4">Rejestr zmian nastaw dla sterowniczych</p>
+
+                <form asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger small mb-2"></div>
+                    <div class="mb-3">
+                        <label asp-for="UserName" class="form-label"></label>
+                        <input asp-for="UserName" class="form-control form-control-lg" autocomplete="username" autofocus />
+                        <span asp-validation-for="UserName" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Password" class="form-label"></label>
+                        <input asp-for="Password" class="form-control form-control-lg" autocomplete="current-password" />
+                        <span asp-validation-for="Password" class="text-danger small"></span>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input asp-for="RememberMe" class="form-check-input" />
+                        <label asp-for="RememberMe" class="form-check-label"></label>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg w-100">Zaloguj</button>
+                </form>
+                <p class="text-secondary small mt-3 mb-0">Konta zakłada administrator (Mistrz Zmiany).</p>
+            </div>
+        </div>
+    </div>
+</div>
