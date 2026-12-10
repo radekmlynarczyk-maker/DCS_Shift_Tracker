@@ -1,0 +1,16 @@
+@model ShiftLog
+@{ ViewData["Title"] = "Usuwanie wpisu"; }
+
+<div class="card border-danger"><div class="card-body">
+    <h5 class="text-danger">Czy na pewno usunąć wpis?</h5>
+    <dl class="row mb-3">
+        <dt class="col-5">@Html.DisplayNameFor(m => m.TagName)</dt><dd class="col-7 font-monospace">@Model.TagName</dd>
+        <dt class="col-5">@Html.DisplayNameFor(m => m.ParameterType)</dt><dd class="col-7">@Model.ParameterType</dd>
+        <dt class="col-5">Zmiana wartości:</dt><dd class="col-7">@Model.OldValue → @Model.NewValue @Model.Unit</dd>
+        <dt class="col-5">@Html.DisplayNameFor(m => m.CreatedAt)</dt><dd class="col-7">@Html.DisplayFor(m => m.CreatedAt)</dd>
+    </dl>
+    <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
+        <a asp-action="Index" class="btn btn-secondary">Anuluj</a>
+        <button type="submit" class="btn btn-danger flex-grow-1">Usuń wpis</button>
+    </form>
+</div></div>

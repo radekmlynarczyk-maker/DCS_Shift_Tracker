@@ -1,0 +1,179 @@
+@model ShiftBoardViewModel
+@{ ViewData["Title"] = "Moja zmiana"; }
+
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <div>
+        <h5 class="mb-0 fw-bold">Zmiana @Model.ShiftName</h5>
+        <small class="text-secondary">od @Model.ShiftStart.ToString("dd.MM HH:mm")</small>
+    </div>
+    <a asp-action="Handover" class="btn btn-sm btn-outline-light"><i class="bi bi-file-earmark-text"></i> Raport</a>
+</div>
+
+<div class="row g-2 mb-3">
+    <div class="col-6">
+        <div class="stat-tile">
+            <div class="stat-label">Wpisy na liście</div>
+            <div class="stat-value text-info">@Model.TotalCount</div>
+        </div>
+    </div>
+    <div class="col-6">
+        <div class="stat-tile @(Model.PendingCount > 0 ? "stat-danger" : "")">
+            <div class="stat-label">Do przywrócenia</div>
+            <div class="stat-value @(Model.PendingCount > 0 ? "text-danger" : "text-success")">@Model.PendingCount</div>
+        </div>
+    </div>
+</div>
+
+<button type="button" class="btn btn-primary btn-lg w-100 py-3 mb-3 fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#quickAddModal">
+    <i class="bi bi-plus-circle"></i> NOWA ZMIANA NASTAWY
+</button>
+
+<ul class="nav nav-pills mb-3 gap-1">
+    <li class="nav-item"><a class="nav-link py-1 @(string.IsNullOrEmpty(Model.Filter) ? "active" : "")" asp-action="Index">Bieżąca</a></li>
+    <li class="nav-item"><a class="nav-link py-1 @(Model.Filter == "revert" ? "active" : "")" asp-action="Index" asp-route-filter="revert">Do przywrócenia</a></li>
+    <li class="nav-item"><a class="nav-link py-1 @(Model.Filter == "history" ? "active" : "")" asp-action="Index" asp-route-filter="history">Historia</a></li>
+</ul>
+
+@if (!Model.Items.Any())
+{
+    <div class="text-center text-secondary py-5">
+        <i class="bi bi-inbox fs-1"></i>
+        <p class="mt-2">Brak wpisów w tym widoku.</p>
+    </div>
+}
+
+<div class="row g-2">
+    @foreach (var item in Model.Items)
+    {
+        var pending = item.RequiresRevert && !item.IsReverted;
+        var carried = item.CreatedAt < Model.ShiftStart && pending;
+        <div class="col-12">
+            <div class="card shadow-sm border-start border-4 @(pending ? "border-danger" : (item.IsReverted ? "border-secondary" : "border-success"))">
+                <div class="card-body p-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fs-5 fw-bold font-monospace">@item.TagName</span>
+                        <span>
+                            @if (carried) { <span class="badge bg-warning text-dark">z poprzedniej zmiany</span> }
+                            <span class="badge bg-secondary">@item.ParameterType</span>
+                        </span>
+                    </div>
+                    <div class="d-flex align-items-center justify-content-between my-2">
+                        <div class="text-secondary">Było: <span class="text-decoration-line-through fw-bold">@item.OldValue</span> @item.Unit</div>
+                        <i class="bi bi-arrow-right fs-4 text-info"></i>
+                        <div class="fs-5 fw-bold text-success">@item.NewValue <small>@item.Unit</small></div>
+                    </div>
+                    @if (!string.IsNullOrEmpty(item.Note) || item.Area != null)
+                    {
+                        <div class="small text-secondary mb-1">
+                            @if (item.Area != null) { <span class="me-2"><i class="bi bi-diagram-3"></i> @item.Area.Name</span> }
+                            @if (!string.IsNullOrEmpty(item.Note)) { <span><i class="bi bi-chat-left-text"></i> @item.Note</span> }
+                        </div>
+                    }
+                    <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                        <small class="text-secondary"><i class="bi bi-clock"></i> @item.CreatedAt.ToString("dd.MM HH:mm")</small>
+                        <div class="d-flex gap-1 align-items-center">
+                            @if (pending)
+                            {
+                                <form asp-action="Revert" asp-route-id="@item.Id" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-danger fw-bold">
+                                        <i class="bi bi-arrow-counterclockwise"></i> Przywrócono (@item.OldValue)
+                                    </button>
+                                </form>
+                            }
+                            else if (item.IsReverted)
+                            {
+                                <span class="badge bg-secondary"><i class="bi bi-check-all"></i> Przywrócono @item.RevertedAt?.ToString("HH:mm")</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-success-subtle text-success-emphasis border">Zmiana trwała</span>
+                            }
+                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary" aria-label="Edytuj"><i class="bi bi-pencil"></i></a>
+                            <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary" aria-label="Usuń"><i class="bi bi-trash"></i></a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Modal: szybkie dodawanie wpisu -->
+<div class="modal fade" id="quickAddModal" tabindex="-1" aria-labelledby="modalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <form asp-action="Create" method="post">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="modalLabel">Nowa korekta parametru</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zamknij"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label asp-for="Input.TagName" class="form-label fw-bold"></label>
+                        <input asp-for="Input.TagName" class="form-control form-control-lg font-monospace text-uppercase"
+                               placeholder="np. 10-FIC-102" list="recentTags" autocomplete="off" autocapitalize="characters" />
+                        <datalist id="recentTags"></datalist>
+                        <span asp-validation-for="Input.TagName" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Parametr</label>
+                        <div class="btn-group w-100 flex-wrap" role="group" id="paramGroup">
+                            @foreach (var p in ParameterTypes.All)
+                            {
+                                <input type="radio" class="btn-check" name="Input.ParameterType" id="param_@p" value="@p" @(p == "SP" ? "checked" : "") />
+                                <label class="btn btn-outline-info" for="param_@p">@p</label>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label asp-for="Input.OldValue" class="form-label fw-bold"></label>
+                            <input asp-for="Input.OldValue" class="form-control form-control-lg" inputmode="decimal" placeholder="45.0" />
+                            <span asp-validation-for="Input.OldValue" class="text-danger small"></span>
+                        </div>
+                        <div class="col-6">
+                            <label asp-for="Input.NewValue" class="form-label fw-bold"></label>
+                            <input asp-for="Input.NewValue" class="form-control form-control-lg" inputmode="decimal" placeholder="52.0" />
+                            <span asp-validation-for="Input.NewValue" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-5">
+                            <label asp-for="Input.Unit" class="form-label"></label>
+                            <input asp-for="Input.Unit" class="form-control mb-1" placeholder="Własna" maxlength="10" />
+                            <div id="unitChips" class="d-flex flex-wrap gap-1">
+                                @foreach (var u in new[] { "%", "°C", "m³", "m³/h", "t/h", "nm³", "kPa" })
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-info unit-chip" data-unit="@u">@u</button>
+                                }
+                            </div>
+                        </div>
+                        <div class="col-7">
+                            <label asp-for="Input.AreaId" class="form-label"></label>
+                            <select asp-for="Input.AreaId" asp-items="Model.Areas" class="form-select">
+                                <option value="">— brak —</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Input.Note" class="form-label"></label>
+                        <input asp-for="Input.Note" class="form-control" maxlength="100" />
+                    </div>
+
+                    <div class="form-check form-switch p-2 ps-5 rounded border">
+                        <input asp-for="Input.RequiresRevert" class="form-check-input" role="switch" />
+                        <label asp-for="Input.RequiresRevert" class="form-check-label fw-bold text-warning"></label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Anuluj</button>
+                    <button type="submit" class="btn btn-primary btn-lg px-4">ZAPISZ WPIS</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

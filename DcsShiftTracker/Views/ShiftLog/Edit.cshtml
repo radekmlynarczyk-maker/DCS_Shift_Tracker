@@ -1,0 +1,61 @@
+@model ShiftLogInputModel
+@{ ViewData["Title"] = "Edycja wpisu"; }
+
+<div class="card"><div class="card-body">
+    <h5 class="mb-3">Edycja wpisu</h5>
+    <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+        <input type="hidden" asp-for="Id" />
+
+        <div class="mb-3">
+            <label asp-for="TagName" class="form-label fw-bold"></label>
+            <input asp-for="TagName" class="form-control form-control-lg font-monospace text-uppercase" />
+            <span asp-validation-for="TagName" class="text-danger small"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="ParameterType" class="form-label fw-bold"></label>
+            <select asp-for="ParameterType" class="form-select form-select-lg">
+                @foreach (var p in ParameterTypes.All) { <option value="@p" selected="@(p == Model.ParameterType)">@p</option> }
+            </select>
+            <span asp-validation-for="ParameterType" class="text-danger small"></span>
+        </div>
+        <div class="row g-2 mb-3">
+            <div class="col-6">
+                <label asp-for="OldValue" class="form-label fw-bold"></label>
+                <input asp-for="OldValue" class="form-control form-control-lg" />
+                <span asp-validation-for="OldValue" class="text-danger small"></span>
+            </div>
+            <div class="col-6">
+                <label asp-for="NewValue" class="form-label fw-bold"></label>
+                <input asp-for="NewValue" class="form-control form-control-lg" />
+                <span asp-validation-for="NewValue" class="text-danger small"></span>
+            </div>
+        </div>
+        <div class="row g-2 mb-3">
+            <div class="col-5">
+                <label asp-for="Unit" class="form-label"></label>
+                <input asp-for="Unit" class="form-control" />
+                <span asp-validation-for="Unit" class="text-danger small"></span>
+            </div>
+            <div class="col-7">
+                <label asp-for="AreaId" class="form-label"></label>
+                <select asp-for="AreaId" asp-items="(IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Areas" class="form-select">
+                    <option value="">— brak —</option>
+                </select>
+            </div>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Note" class="form-label"></label>
+            <input asp-for="Note" class="form-control" />
+            <span asp-validation-for="Note" class="text-danger small"></span>
+        </div>
+        <div class="form-check form-switch mb-4">
+            <input asp-for="RequiresRevert" class="form-check-input" role="switch" />
+            <label asp-for="RequiresRevert" class="form-check-label"></label>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-action="Index" class="btn btn-secondary">Anuluj</a>
+            <button type="submit" class="btn btn-primary flex-grow-1">Zapisz zmiany</button>
+        </div>
+    </form>
+</div></div>
