@@ -1,0 +1,28 @@
+@model ProcessArea
+@{ ViewData["Title"] = "Edycja obszaru"; }
+
+<div class="row justify-content-center">
+    <div class="col-12 col-md-8 col-lg-6">
+        <div class="card"><div class="card-body">
+            <h5 class="mb-3">Edycja obszaru</h5>
+            <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+                <input type="hidden" asp-for="Id" />
+                <div class="mb-3">
+                    <label asp-for="Name" class="form-label fw-bold"></label>
+                    <input asp-for="Name" class="form-control" maxlength="50" />
+                    <span asp-validation-for="Name" class="text-danger small"></span>
+                </div>
+                <div class="form-check form-switch mb-2">
+                    <input asp-for="IsActive" class="form-check-input" role="switch" />
+                    <label asp-for="IsActive" class="form-check-label"></label>
+                </div>
+                <p class="form-text mb-4">Obszar nieaktywny nie pojawia się w formularzu nowego wpisu, ale zostaje w historii.</p>
+                <div class="d-flex gap-2">
+                    <a asp-action="Index" class="btn btn-secondary">Anuluj</a>
+                    <button type="submit" class="btn btn-primary flex-grow-1">Zapisz</button>
+                </div>
+            </form>
+        </div></div>
+    </div>
+</div>

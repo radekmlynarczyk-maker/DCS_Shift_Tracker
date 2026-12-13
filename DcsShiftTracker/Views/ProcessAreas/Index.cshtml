@@ -1,0 +1,44 @@
+@model IEnumerable<ProcessArea>
+@{
+    ViewData["Title"] = "Obszary";
+    var counts = (Dictionary<int, int>)ViewBag.Counts;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h5 class="mb-0 fw-bold"><i class="bi bi-diagram-3" aria-hidden="true"></i> Obszary procesowe</h5>
+        <small class="text-secondary">Słownik obszarów wybieranych przy dodawaniu wpisu</small>
+    </div>
+    <a asp-action="Create" class="btn btn-primary btn-sm"><i class="bi bi-plus-circle" aria-hidden="true"></i> Nowy obszar</a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="text-center text-secondary py-5">
+        <i class="bi bi-inbox fs-1" aria-hidden="true"></i>
+        <p class="mt-2">Brak zdefiniowanych obszarów.</p>
+    </div>
+}
+
+<ul class="list-group">
+    @foreach (var area in Model)
+    {
+        var count = counts.TryGetValue(area.Id, out var c) ? c : 0;
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+            <div>
+                <span class="fw-bold">@area.Name</span>
+                @if (!area.IsActive)
+                {
+                    <span class="badge bg-secondary ms-1">nieaktywny</span>
+                }
+                <div class="small text-secondary">Wpisy: @count</div>
+            </div>
+            <div class="d-flex gap-1">
+                <a asp-action="Edit" asp-route-id="@area.Id" class="btn btn-sm btn-outline-secondary"
+                   aria-label="Edytuj obszar @area.Name" title="Edycja"><i class="bi bi-pencil" aria-hidden="true"></i></a>
+                <a asp-action="Delete" asp-route-id="@area.Id" class="btn btn-sm btn-outline-danger"
+                   aria-label="Usuń obszar @area.Name" title="Usuwanie"><i class="bi bi-trash" aria-hidden="true"></i></a>
+            </div>
+        </li>
+    }
+</ul>

@@ -1,0 +1,23 @@
+@model ProcessArea
+@{
+    ViewData["Title"] = "Usuwanie obszaru";
+    var logCount = (int)ViewBag.LogCount;
+}
+
+<div class="card border-danger"><div class="card-body">
+    <h5 class="text-danger">Czy na pewno usunąć obszar <strong>@Model.Name</strong>?</h5>
+
+    @if (logCount > 0)
+    {
+        <div class="alert alert-warning small">
+            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+            Do obszaru przypisano wpisy: @logCount. Wpisy zostaną w historii, ale stracą przypisanie do obszaru.
+            Jeżeli obszar ma tylko zniknąć z formularza, lepiej go <a asp-action="Edit" asp-route-id="@Model.Id">wyłączyć</a>.
+        </div>
+    }
+
+    <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
+        <a asp-action="Index" class="btn btn-secondary">Anuluj</a>
+        <button type="submit" class="btn btn-danger flex-grow-1">Usuń obszar</button>
+    </form>
+</div></div>

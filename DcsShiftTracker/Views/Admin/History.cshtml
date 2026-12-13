@@ -1,0 +1,114 @@
+@model AdminHistoryViewModel
+@{
+    ViewData["Title"] = "Historia wpisów";
+    var total = (int)ViewBag.TotalCount;
+    var limit = (int)ViewBag.Limit;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h5 class="mb-0 fw-bold"><i class="bi bi-clock-history" aria-hidden="true"></i> Historia wpisów</h5>
+        <small class="text-secondary">Wszystkie zmiany nastaw wszystkich operatorów</small>
+    </div>
+</div>
+
+<!-- Filtry (metoda GET - adres z filtrami można zapisać lub przekazać) -->
+<form asp-action="History" method="get" class="card mb-3" role="search" aria-label="Filtrowanie historii">
+    <div class="card-body">
+        <div class="row g-2">
+            <div class="col-6 col-md-3">
+                <label for="Tag" class="form-label small">Tag (fragment)</label>
+                <input id="Tag" name="Tag" value="@Model.Tag" class="form-control font-monospace text-uppercase"
+                       maxlength="30" autocomplete="off" placeholder="FIC" />
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="Param" class="form-label small">Parametr</label>
+                <select id="Param" name="Param" asp-items="(IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Params" class="form-select">
+                    <option value="">wszystkie</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-4">
+                <label for="Operator" class="form-label small">Operator</label>
+                <select id="Operator" name="Operator" asp-items="(IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Operators" class="form-select">
+                    <option value="">wszyscy</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-3">
+                <label for="Status" class="form-label small">Status</label>
+                <select id="Status" name="Status" class="form-select">
+                    <option value="">wszystkie</option>
+                    <option value="pending" selected="@(Model.Status == "pending")">do przywrócenia</option>
+                    <option value="reverted" selected="@(Model.Status == "reverted")">przywrócone</option>
+                    <option value="permanent" selected="@(Model.Status == "permanent")">zmiany trwałe</option>
+                </select>
+            </div>
+        </div>
+        <div class="d-flex gap-2 mt-3">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-funnel" aria-hidden="true"></i> Filtruj</button>
+            <a asp-action="History" class="btn btn-outline-secondary">Wyczyść</a>
+        </div>
+    </div>
+</form>
+
+<p class="small text-secondary mb-2">
+    Znaleziono wpisów: <strong>@total</strong>
+    @if (total > limit)
+    {
+        <span class="text-warning">&middot; pokazano @limit najnowszych, zawęź filtry, aby zobaczyć starsze</span>
+    }
+</p>
+
+@if (!Model.Items.Any())
+{
+    <div class="text-center text-secondary py-5">
+        <i class="bi bi-inbox fs-1" aria-hidden="true"></i>
+        <p class="mt-2">Brak wpisów spełniających kryteria.</p>
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-sm table-hover table-history align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Czas / zmiana</th>
+                    <th scope="col">Operator</th>
+                    <th scope="col">Obszar</th>
+                    <th scope="col">Tag</th>
+                    <th scope="col">Parametr</th>
+                    <th scope="col">Przed → po</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Notatka</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    <tr>
+                        <td>@item.CreatedAt.ToString("dd.MM.yyyy HH:mm")<br /><small class="text-secondary">@item.ShiftType</small></td>
+                        <td>@(item.User?.FullName ?? "—")<br /><small class="text-secondary font-monospace">@item.User?.UserName</small></td>
+                        <td>@(item.Area?.Name ?? "—")</td>
+                        <td class="font-monospace fw-bold">@item.TagName</td>
+                        <td><span class="badge bg-secondary">@item.ParameterType</span></td>
+                        <td>@item.OldValue → <strong>@item.NewValue</strong> @item.Unit</td>
+                        <td>
+                            @if (item.RequiresRevert && !item.IsReverted)
+                            {
+                                <span class="badge bg-danger">do przywrócenia</span>
+                            }
+                            else if (item.IsReverted)
+                            {
+                                <span class="badge bg-secondary">przywrócono @item.RevertedAt?.ToString("dd.MM HH:mm")</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-success-subtle text-success-emphasis border">trwała</span>
+                            }
+                        </td>
+                        <td class="note-cell small text-secondary">@item.Note</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
