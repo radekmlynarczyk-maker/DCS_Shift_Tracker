@@ -1,0 +1,97 @@
+/* DCS Shift Tracker - style aplikacji (mobile-first, ciemny motyw sterowni) */
+
+:root {
+    --app-bg: #0d1117;
+    --app-surface: #161b22;
+}
+
+[data-bs-theme="dark"] body {
+    background-color: var(--app-bg);
+}
+
+[data-bs-theme="dark"] .card,
+[data-bs-theme="dark"] .modal-content,
+[data-bs-theme="dark"] .list-group-item {
+    background-color: var(--app-surface);
+}
+
+.app-navbar {
+    background-color: var(--app-surface);
+}
+
+main.container {
+    max-width: 960px;
+}
+
+/* Kafelki z licznikami na tablicy zmiany */
+.stat-tile {
+    background-color: var(--app-surface);
+    border: 1px solid var(--bs-border-color);
+    border-radius: .75rem;
+    padding: .75rem 1rem;
+}
+
+.stat-tile.stat-danger {
+    border-color: var(--bs-danger);
+    background-color: rgba(var(--bs-danger-rgb), .12);
+}
+
+.stat-label {
+    font-size: .8rem;
+    color: var(--bs-secondary-color);
+    text-transform: uppercase;
+    letter-spacing: .03em;
+}
+
+.stat-value {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+/* Wygodne cele dotykowe na telefonie (wybór parametru i jednostki) */
+#paramGroup .btn {
+    flex: 1 0 25%;
+}
+
+.unit-chip {
+    min-width: 2.5rem;
+}
+
+/* Tabela historii - zwarta, czytelna na małych ekranach */
+.table-history td,
+.table-history th {
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+.table-history td.note-cell {
+    white-space: normal;
+    min-width: 10rem;
+}
+
+/* Wydruk raportu zdania zmiany */
+@media print {
+    .no-print,
+    .navbar,
+    footer {
+        display: none !important;
+    }
+
+    body,
+    [data-bs-theme="dark"] body,
+    [data-bs-theme="dark"] .card,
+    [data-bs-theme="dark"] .list-group-item {
+        background: #fff !important;
+        color: #000 !important;
+    }
+
+    .card {
+        border-color: #999 !important;
+        break-inside: avoid;
+    }
+
+    .text-secondary {
+        color: #444 !important;
+    }
+}

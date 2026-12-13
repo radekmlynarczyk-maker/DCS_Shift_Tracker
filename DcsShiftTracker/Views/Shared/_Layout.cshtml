@@ -1,0 +1,116 @@
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var isAdmin = signedIn && User.IsInRole("Admin");
+}
+<!DOCTYPE html>
+<html lang="pl" data-bs-theme="dark">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0d1117" />
+    <title>@ViewData["Title"] – DCS Shift Tracker</title>
+
+    <!-- PWA: manifest i ikony aplikacji -->
+    <link rel="manifest" href="~/manifest.webmanifest" />
+    <link rel="icon" href="~/favicon.ico" sizes="any" />
+    <link rel="icon" href="~/icons/icon-192.png" type="image/png" />
+    <link rel="apple-touch-icon" href="~/icons/icon-192.png" />
+
+    <!-- Biblioteki przechowywane lokalnie (działają bez dostępu do internetu) -->
+    <link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="no-print">
+        <nav class="navbar navbar-expand-md sticky-top border-bottom app-navbar" aria-label="Menu główne">
+            <div class="container">
+                <a class="navbar-brand fw-bold" asp-controller="Home" asp-action="Index">
+                    <i class="bi bi-cpu text-info" aria-hidden="true"></i> DCS Shift Tracker
+                </a>
+
+                @if (signedIn)
+                {
+                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                            aria-controls="mainNav" aria-expanded="false" aria-label="Pokaż menu">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+
+                    <div class="collapse navbar-collapse" id="mainNav">
+                        <ul class="navbar-nav me-auto">
+                            <li class="nav-item">
+                                <a class="nav-link @(controller == "ShiftLog" && action != "Handover" ? "active" : "")"
+                                   asp-controller="ShiftLog" asp-action="Index">
+                                    <i class="bi bi-list-check" aria-hidden="true"></i> Moja zmiana
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @(controller == "ShiftLog" && action == "Handover" ? "active" : "")"
+                                   asp-controller="ShiftLog" asp-action="Handover">
+                                    <i class="bi bi-file-earmark-text" aria-hidden="true"></i> Zdanie zmiany
+                                </a>
+                            </li>
+
+                            @if (isAdmin)
+                            {
+                                <li class="nav-item dropdown">
+                                    <a class="nav-link dropdown-toggle @(controller == "Admin" || controller == "ProcessAreas" ? "active" : "")"
+                                       href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <i class="bi bi-shield-lock" aria-hidden="true"></i> Administracja
+                                    </a>
+                                    <ul class="dropdown-menu">
+                                        <li><a class="dropdown-item" asp-controller="Admin" asp-action="History"><i class="bi bi-clock-history" aria-hidden="true"></i> Historia wpisów</a></li>
+                                        <li><a class="dropdown-item" asp-controller="Admin" asp-action="Users"><i class="bi bi-people" aria-hidden="true"></i> Użytkownicy</a></li>
+                                        <li><a class="dropdown-item" asp-controller="ProcessAreas" asp-action="Index"><i class="bi bi-diagram-3" aria-hidden="true"></i> Obszary</a></li>
+                                    </ul>
+                                </li>
+                            }
+                        </ul>
+
+                        <div class="d-flex align-items-center gap-2 py-2 py-md-0">
+                            <span class="small text-secondary">
+                                <i class="bi bi-person-circle" aria-hidden="true"></i> @User.Identity.Name
+                            </span>
+                            <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-box-arrow-right" aria-hidden="true"></i> Wyloguj
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+        </nav>
+    </header>
+
+    <main class="container py-3" role="main">
+        @* Komunikaty po operacjach (wzorzec Post/Redirect/Get) *@
+        @if (TempData["Success"] is string success)
+        {
+            <div class="alert alert-success alert-dismissible fade show no-print" role="status">
+                <i class="bi bi-check-circle" aria-hidden="true"></i> @success
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Zamknij"></button>
+            </div>
+        }
+        @if (TempData["Error"] is string error)
+        {
+            <div class="alert alert-danger alert-dismissible fade show no-print" role="alert">
+                <i class="bi bi-exclamation-triangle" aria-hidden="true"></i> @error
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Zamknij"></button>
+            </div>
+        }
+
+        @RenderBody()
+    </main>
+
+    <footer class="no-print text-center small text-secondary py-3">
+        DCS Shift Tracker &middot; rejestr zmian nastaw &middot; dane ogólne, bez informacji krytycznych
+    </footer>
+
+    <script src="~/lib/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

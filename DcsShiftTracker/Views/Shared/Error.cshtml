@@ -1,0 +1,11 @@
+@{ ViewData["Title"] = "Błąd"; }
+
+<div class="alert alert-danger">
+    <h5><i class="bi bi-x-octagon" aria-hidden="true"></i> Wystąpił błąd</h5>
+    <p class="mb-1">Nie udało się obsłużyć żądania. Spróbuj ponownie za chwilę.</p>
+    @if (ViewData["RequestId"] is string requestId)
+    {
+        <p class="small mb-0">Identyfikator żądania: <code>@requestId</code></p>
+    }
+</div>
+<a asp-controller="Home" asp-action="Index" class="btn btn-primary">Strona główna</a>
