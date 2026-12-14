@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Shift Tracker">
+<title>DCS Shift Tracker (offline)</title>
+<style>
+:root{
+  --bg:#0b1220; --panel:#0f172a; --card:#111c33; --line:#1e293b; --text:#e2e8f0; --muted:#94a3b8;
+  --cyan:#22d3ee; --red:#ef4444; --green:#22c55e; --amber:#f59e0b; --nav:62px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px}
+body{padding-bottom:calc(var(--nav) + 90px + env(safe-area-inset-bottom,0px))}
+header{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1px solid var(--line);
+  padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;display:flex;justify-content:space-between;align-items:center}
+.brand{font-weight:800;color:var(--cyan);letter-spacing:.02em}
+.badge{font-size:12px;padding:3px 9px;border-radius:99px;background:#1e293b;color:var(--muted);border:1px solid #334155}
+main{max-width:720px;margin:0 auto;padding:12px}
+.row{display:flex;gap:10px}
+.tile{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.tile.danger{background:#3b0a0a;border-color:#7f1d1d}
+.tile .l{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.tile .v{font-size:30px;font-weight:800;line-height:1.1}
+.chips{display:flex;gap:6px;margin:14px 0 10px;flex-wrap:wrap}
+.chip{border:1px solid #334155;background:transparent;color:var(--muted);padding:8px 14px;border-radius:99px;font-size:14px}
+.chip.on{background:#0e7490;border-color:#0e7490;color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--green);border-radius:14px;padding:12px;margin-bottom:10px}
+.card.pend{border-left-color:var(--red)} .card.rev{border-left-color:#64748b;opacity:.85}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tag{font:700 19px ui-monospace,Menlo,Consolas,monospace}
+.pill{font-size:12px;font-weight:700;background:#334155;border-radius:6px;padding:2px 8px;margin-left:4px}
+.pill.warn{background:var(--amber);color:#111}
+.vals{display:flex;justify-content:space-between;align-items:center;margin:10px 0;gap:6px}
+.old{color:var(--muted)} .old b{text-decoration:line-through}
+.new{color:var(--green);font-size:19px;font-weight:700}
+.arrow{color:var(--cyan);font-size:22px}
+.meta{font-size:13px;color:var(--muted);margin-bottom:6px}
+.foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:8px;gap:6px;flex-wrap:wrap}
+.foot small{color:var(--muted)}
+.acts{display:flex;gap:6px;align-items:center}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{border:1px solid #334155;background:#1e293b;color:var(--text);border-radius:10px;padding:10px 14px;min-height:44px}
+.btn.sm{min-height:38px;padding:6px 11px;font-size:14px}
+.btn.primary{background:var(--cyan);border-color:var(--cyan);color:#06222a;font-weight:800}
+.btn.red{background:#b91c1c;border-color:#b91c1c;color:#fff;font-weight:700}
+.btn.ghost{background:transparent}
+.btn.block{width:100%}
+.empty{text-align:center;color:var(--muted);padding:40px 10px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--panel);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;min-height:var(--nav);background:none;border:0;color:var(--muted);font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+nav button .ic{font-size:22px;line-height:1}
+nav button.on{color:var(--cyan)}
+.fab{position:fixed;right:16px;bottom:calc(var(--nav) + 16px + env(safe-area-inset-bottom,0px));z-index:25;border:0;border-radius:99px;
+  background:var(--cyan);color:#06222a;font-weight:800;padding:16px 22px;font-size:16px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:none;align-items:flex-end;justify-content:center}
+.overlay.open{display:flex}
+.sheet{background:var(--panel);width:100%;max-width:720px;max-height:94vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom,0px));border:1px solid var(--line)}
+.sheet h3{margin:0 0 12px}
+label{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:12px 0 5px}
+input[type=text],select,textarea{width:100%;background:#070d1a;border:1px solid #334155;border-radius:12px;color:var(--text);padding:12px;font:inherit;min-height:46px}
+input.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;text-transform:uppercase}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--cyan);border-color:var(--cyan)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.params{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.params button{padding:11px 0;border-radius:10px;border:1px solid #334155;background:#070d1a;color:var(--muted);font-weight:700;font-size:14px}
+.params button.on{background:#0e7490;border-color:var(--cyan);color:#fff}
+.switch{display:flex;justify-content:space-between;align-items:center;background:#070d1a;border:1px solid #334155;border-radius:12px;padding:12px;margin-top:14px;gap:10px}
+.switch small{color:var(--muted);display:block}
+.tg{position:relative;width:52px;height:30px;flex:none}
+.tg input{opacity:0;width:100%;height:100%;position:absolute;margin:0;z-index:2}
+.tg span{position:absolute;inset:0;background:#334155;border-radius:99px;transition:.15s}
+.tg span:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;background:#fff;border-radius:50%;transition:.15s}
+.tg input:checked+span{background:var(--amber)} .tg input:checked+span:after{transform:translateX(22px)}
+.err{color:#fca5a5;font-size:14px;margin-top:10px;min-height:18px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.box h4{margin:0 0 10px}
+.grp{border-radius:14px;border:1px solid var(--line);margin-bottom:12px;overflow:hidden;background:var(--panel)}
+.grp .gh{padding:10px 12px;font-weight:700;background:#1e293b}
+.grp.d .gh{background:#450a0a;color:#fecaca}
+.grp .gi{padding:10px 12px;border-top:1px solid var(--line);font-size:15px}
+.grp .gi small{color:var(--muted)}
+.mono2{font-family:ui-monospace,Menlo,Consolas,monospace}
+textarea.rep{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;min-height:220px}
+.toast{position:fixed;left:50%;bottom:calc(var(--nav) + 80px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#065f46;color:#d1fae5;
+  padding:10px 16px;border-radius:12px;z-index:80;font-size:14px;max-width:90%;display:none}
+.toast.bad{background:#7f1d1d;color:#fee2e2}
+.warnbar{background:#78350f;color:#fde68a;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.li:first-of-type{border-top:0}
+.hint{color:var(--muted);font-size:13px;margin:6px 0 0}
+.valwrap{position:relative}
+.valwrap input{padding-right:52px}
+.signbtn{position:absolute;right:4px;top:4px;height:38px;min-width:42px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:var(--text);font-weight:800;font-size:18px}
+.qchips{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.qchips:empty{display:none}
+.qchip{border:1px solid #0e7490;background:transparent;color:var(--cyan);border-radius:99px;padding:8px 14px;font-weight:700;font-size:14px}
+.pill.cont{background:#0e7490;color:#fff}
+.unitchips{display:flex;flex-wrap:wrap;gap:6px}
+.uchip{border:1px solid #334155;background:#070d1a;color:var(--muted);border-radius:10px;padding:0 14px;min-height:44px;min-width:52px;font-weight:700;font-size:16px}
+.uchip.on{background:#0e7490;border-color:var(--cyan);color:#fff}
+.seg{display:flex;background:#070d1a;border:1px solid #334155;border-radius:12px;padding:3px;margin:0 0 12px}
+.seg button{flex:1;border:0;background:transparent;color:var(--muted);border-radius:9px;min-height:40px;font-weight:700;font-size:14px}
+.seg button.on{background:#1e293b;color:var(--cyan)}
+.pill.cnt{background:#1e3a8a;color:#dbeafe}
+.ghist{border-top:1px solid var(--line);margin-top:8px;padding-top:4px}
+.grow{padding:8px 0;border-top:1px dashed var(--line)}
+.grow:first-child{border-top:0}
+.grow .gv{font-weight:700}
+.grow .gm{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
+.contnote{color:var(--amber);font-size:14px;margin:-4px 0 4px}
+.params button:disabled{opacity:.55}
+input[readonly]{opacity:.75}
+@media print{header,nav,.fab,.no-print{display:none!important} body{background:#fff;color:#000} .grp,.box{border-color:#999;background:#fff;color:#000}}
+</style>
+</head>
+<body>
+
+<header>
+  <span class="brand">⚙ DCS Shift Tracker</span>
+  <span class="badge" id="shiftBadge"></span>
+</header>
+
+<main id="view"></main>
+
+<button class="fab" id="fab" aria-label="Nowa zmiana nastawy">＋ Nowa zmiana</button>
+
+<nav>
+  <button data-tab="board" class="on"><span class="ic">☰</span>Moja zmiana</button>
+  <button data-tab="handover"><span class="ic">📋</span>Zdanie zmiany</button>
+  <button data-tab="more"><span class="ic">⋯</span>Więcej</button>
+</nav>
+
+<!-- Arkusz dodawania / edycji -->
+<div class="overlay" id="ov">
+  <div class="sheet">
+    <h3 id="formTitle">Nowa korekta parametru</h3>
+    <div class="contnote" id="contNote"></div>
+    <label for="fTag">Tag DCS</label>
+    <input type="text" id="fTag" class="mono" list="tagList" autocomplete="off" autocapitalize="characters" enterkeyhint="next" placeholder="np. 10-FIC-102" maxlength="30">
+    <datalist id="tagList"></datalist>
+
+    <label>Parametr</label>
+    <div class="params" id="fParams"></div>
+
+    <div class="grid2">
+      <div><label for="fOld">Wartość PRZED</label>
+        <div class="valwrap"><input type="text" id="fOld" inputmode="decimal" enterkeyhint="next" autocomplete="off" maxlength="20" placeholder="45.0"><button type="button" class="signbtn" data-sign="fOld" aria-label="Zmień znak">±</button></div>
+        <div class="qchips" data-for="fOld"></div></div>
+      <div><label for="fNew">Wartość PO</label>
+        <div class="valwrap"><input type="text" id="fNew" inputmode="decimal" enterkeyhint="done" autocomplete="off" maxlength="20" placeholder="52.0"><button type="button" class="signbtn" data-sign="fNew" aria-label="Zmień znak">±</button></div>
+        <div class="qchips" data-for="fNew"></div></div>
+    </div>
+    <label>Jednostka</label>
+    <div class="unitchips" id="fUnits"></div>
+    <input type="text" id="fUnit" maxlength="10" placeholder="Własna jednostka" style="display:none;margin-top:8px">
+    <label for="fArea">Obszar</label>
+    <select id="fArea"></select>
+    <label for="fNote">Notatka (opcjonalnie)</label>
+    <input type="text" id="fNote" maxlength="100">
+
+    <div class="switch">
+      <div><b>Musi wrócić przed końcem zmiany</b><small>Parametr tymczasowy</small></div>
+      <label class="tg" style="margin:0"><input type="checkbox" id="fRev" checked><span></span></label>
+    </div>
+    <div class="err" id="fErr"></div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn" id="fCancel" style="flex:1">Anuluj</button>
+      <button class="btn primary" id="fSave" style="flex:2">ZAPISZ WPIS</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ================= STAŁE I NARZĘDZIA ================= */
+var PARAMS = ['SP','OP','MODE','PV','HI_LIM','LO_LIM','TUNING'];
+var TAG_RE = /^[A-Z0-9_\-.]+$/;
+var $ = function(s){ return document.querySelector(s); };
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function pad(n){ return n < 10 ? '0' + n : '' + n; }
+function fmtTime(d){ d = new Date(d); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+function fmtDT(d){ d = new Date(d); return pad(d.getDate()) + '.' + pad(d.getMonth()+1) + ' ' + fmtTime(d); }
+function fmtFull(d){ d = new Date(d); return pad(d.getDate()) + '.' + pad(d.getMonth()+1) + '.' + d.getFullYear() + ' ' + fmtTime(d); }
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+
+/* ---- zmiany 12-godzinne: Dzienna 06-18, Nocna 18-06 ---- */
+function shiftName(d){ d = new Date(d); var h = d.getHours(); return (h >= 6 && h < 18) ? 'Dzienna' : 'Nocna'; }
+function shiftStart(d){
+  d = new Date(d); var h = d.getHours();
+  var s = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0);
+  if (h >= 6 && h < 18) s.setHours(6);
+  else if (h >= 18) s.setHours(18);
+  else { s.setDate(s.getDate() - 1); s.setHours(18); }
+  return s;
+}
+
+/* ================= STAN I ZAPIS DANYCH ================= */
+var state = null;
+var storageInfo = { idb: false, ls: false, persisted: null };
+
+function defaultState(){
+  return { version: 1, operator: '', savedAt: 0, lastExport: 0,
+    areas: [ {id:uid(),name:'Obszar A',active:true}, {id:uid(),name:'Obszar B',active:true}, {id:uid(),name:'Obszar C',active:true} ],
+    logs: [] };
+}
+
+/* IndexedDB (główny magazyn) */
+function idbOpen(){
+  return new Promise(function(res, rej){
+    try{
+      var r = indexedDB.open('dcs-shift-tracker', 1);
+      r.onupgradeneeded = function(){ r.result.createObjectStore('kv'); };
+      r.onsuccess = function(){ res(r.result); };
+      r.onerror = function(){ rej(r.error); };
+    }catch(e){ rej(e); }
+  });
+}
+function idbGet(key){
+  return idbOpen().then(function(db){ return new Promise(function(res, rej){
+    var q = db.transaction('kv','readonly').objectStore('kv').get(key);
+    q.onsuccess = function(){ res(q.result); }; q.onerror = function(){ rej(q.error); };
+  }); });
+}
+function idbSet(key, val){
+  return idbOpen().then(function(db){ return new Promise(function(res, rej){
+    var tx = db.transaction('kv','readwrite'); tx.objectStore('kv').put(val, key);
+    tx.oncomplete = function(){ res(); }; tx.onerror = function(){ rej(tx.error); }; tx.onabort = function(){ rej(tx.error); };
+  }); });
+}
+
+/* zapis podwójny: IndexedDB + localStorage (redundancja) */
+var saveTimer = null;
+function save(){
+  state.savedAt = Date.now();
+  var json = JSON.stringify(state);
+  var p = idbSet('state', json).then(function(){ storageInfo.idb = true; }, function(){ storageInfo.idb = false; });
+  try{ localStorage.setItem('dcs_state', json); storageInfo.ls = true; }catch(e){ storageInfo.ls = false; }
+  return p.then(function(){
+    if (!storageInfo.idb && !storageInfo.ls) toast('UWAGA: nie udało się zapisać danych w telefonie! Zrób kopię zapasową.', true);
+  });
+}
+
+function parseState(json){
+  try{
+    var s = JSON.parse(json);
+    if (!s || !Array.isArray(s.logs) || !Array.isArray(s.areas)) return null;
+    return s;
+  }catch(e){ return null; }
+}
+function load(){
+  var fromLs = null;
+  try{ fromLs = parseState(localStorage.getItem('dcs_state')); storageInfo.ls = true; }catch(e){}
+  return idbGet('state').then(function(v){
+    storageInfo.idb = true; return v ? parseState(v) : null;
+  }, function(){ return null; }).then(function(fromIdb){
+    var best = null;
+    [fromIdb, fromLs].forEach(function(c){ if (c && (!best || (c.savedAt||0) > (best.savedAt||0))) best = c; });
+    state = best || defaultState();
+    if (!best) save();
+    if (navigator.storage && navigator.storage.persist){
+      navigator.storage.persist().then(function(ok){ storageInfo.persisted = ok; }, function(){});
+    }
+  });
+}
+
+/* ================= WIDOKI ================= */
+var tab = 'board', filter = 'shift', editingId = null;
+
+function pending(l){ return l.requiresRevert && !l.isReverted && !l.supersededBy; }
+function baseOf(l){ return l.baseV || l.oldV; }
+function areaName(id){ for (var i=0;i<state.areas.length;i++) if (state.areas[i].id === id) return state.areas[i].name; return ''; }
+function sorted(arr){ return arr.slice().sort(function(a,b){ return new Date(b.createdAt) - new Date(a.createdAt); }); }
+
+function setTab(t){
+  tab = t;
+  document.querySelectorAll('nav button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-tab') === t); });
+  $('#fab').style.display = (t === 'board') ? '' : 'none';
+  render();
+  window.scrollTo(0, 0);
+}
+
+function render(){
+  $('#shiftBadge').textContent = 'Zmiana ' + shiftName(new Date()) + ' od ' + fmtTime(shiftStart(new Date()));
+  if (tab === 'board') renderBoard();
+  else if (tab === 'handover') renderHandover();
+  else renderMore();
+}
+
+/* ---- Widok pogrupowany: wszystkie zmiany jednego parametru (tag + parametr) w jednej karcie ---- */
+var openGroups = {};
+function nZm(n){ var m10 = n % 10, m100 = n % 100; return n + (n === 1 ? ' zmiana' : (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20) ? ' zmiany' : ' zmian')); }
+function groupRows(items){
+  var map = {}, order = [];
+  items.forEach(function(l){
+    var k = l.tag + '|' + l.param;
+    if (!map[k]){ map[k] = { key: k, tag: l.tag, param: l.param, rows: [] }; order.push(map[k]); }
+    map[k].rows.push(l);
+  });
+  order.forEach(function(g){ g.rows = sorted(g.rows); });
+  return order.sort(function(a,b){ return new Date(b.rows[0].createdAt) - new Date(a.rows[0].createdAt); });
+}
+function groupsHtml(items, start){
+  var h = '';
+  groupRows(items).forEach(function(g){
+    var last = g.rows[0];
+    var pends = g.rows.filter(pending), pl = pends[0] || null;
+    var open = !!openGroups[g.key];
+    var carried = !!pl && new Date(pl.createdAt) < start;
+    var cls = pl ? 'pend' : ((last.isReverted || last.supersededBy) ? 'rev' : '');
+    var meta = '';
+    if (areaName(last.areaId)) meta += '▣ ' + esc(areaName(last.areaId)) + '  ';
+    if (last.note) meta += '✎ ' + esc(last.note);
+    var act;
+    if (pl) act = '<button class="btn sm red" data-act="revert" data-lid="' + esc(pl.id) + '">⟲ Przywrócono (' + esc(baseOf(pl)) + ')</button>';
+    else if (last.isReverted) act = '<span class="pill">przywrócono ' + fmtTime(last.revertedAt) + '</span><button class="btn sm ghost" data-act="unrevert" data-lid="' + esc(last.id) + '">Cofnij</button>';
+    else act = '<span class="pill" style="background:#14532d">zmiana trwała</span>';
+    var base = baseOf(last);
+    h += '<div class="card gcard ' + cls + '" data-gk="' + esc(g.key) + '">' +
+      '<div class="top"><span class="tag">' + esc(g.tag) + '</span><span>' +
+        (carried ? '<span class="pill warn">z poprzedniej zmiany</span>' : '') +
+        '<span class="pill cnt">' + nZm(g.rows.length) + '</span><span class="pill">' + esc(g.param) + '</span></span></div>' +
+      '<div class="vals"><div class="old">Baza: <b>' + esc(base) + '</b> ' + esc(last.unit) + '</div><span class="arrow">→</span>' +
+        '<div class="new">' + esc(last.newV) + ' <small>' + esc(last.unit) + '</small></div></div>' +
+      (meta ? '<div class="meta">' + meta + '</div>' : '') +
+      '<div class="foot"><small>ost. ' + fmtDT(last.createdAt) + '</small><div class="acts">' + act +
+        ((!last.isReverted && !last.supersededBy) ? '<button class="btn sm" data-act="cont" data-lid="' + esc(last.id) + '">↻ Kontynuuj</button>' : '') +
+        '<button class="btn sm" data-act="toggle" data-gk="' + esc(g.key) + '" aria-expanded="' + open + '">' + (open ? '▴ Zwiń' : '▾ Historia') + '</button></div></div>';
+    if (open){
+      h += '<div class="ghist">';
+      g.rows.forEach(function(l){
+        var st;
+        if (pending(l) && (!pl || l.id !== pl.id)) st = '<button class="btn sm red" data-act="revert" data-lid="' + esc(l.id) + '">⟲ Przywrócono (' + esc(baseOf(l)) + ')</button>';
+        else if (l.supersededBy) st = '<span class="pill">zmieniono dalej</span>';
+        else if (l.isReverted) st = '<span class="pill">przywrócono ' + fmtTime(l.revertedAt) + '</span>';
+        else if (pending(l)) st = '<span class="pill" style="background:#7f1d1d">do przywrócenia</span>';
+        else st = '<span class="pill" style="background:#14532d">trwała</span>';
+        h += '<div class="grow"><div><span class="gv">' + esc(l.oldV) + ' → ' + esc(l.newV) + '</span> ' + esc(l.unit) +
+          (l.prevId ? ' <span class="pill cont">kontynuacja</span>' : '') + '</div>' +
+          (l.note ? '<div class="meta" style="margin:2px 0 0">✎ ' + esc(l.note) + '</div>' : '') +
+          '<div class="gm"><small style="color:var(--muted)">' + fmtDT(l.createdAt) + '</small><span class="acts">' + st +
+          '<button class="btn sm" data-act="edit" data-lid="' + esc(l.id) + '" aria-label="Edytuj">✎</button>' +
+          '<button class="btn sm" data-act="del" data-lid="' + esc(l.id) + '" aria-label="Usuń">🗑</button></span></div></div>';
+      });
+      h += '</div>';
+    }
+    h += '</div>';
+  });
+  return h;
+}
+
+/* ---- Tablica ---- */
+function renderBoard(){
+  var start = shiftStart(new Date());
+  var all = state.logs;
+  var pend = all.filter(pending).length;
+  var items;
+  if (filter === 'revert') items = all.filter(pending);
+  else if (filter === 'history') items = all.filter(function(l){ return new Date(l.createdAt) < start && !pending(l); });
+  else items = all.filter(function(l){ return new Date(l.createdAt) >= start || pending(l); });
+  items = sorted(items);
+  var grouped = state.viewMode === 'group';
+  var listCount = grouped ? groupRows(items).length : items.length;
+
+  var h = '';
+  if (state.logs.length && Date.now() - (state.lastExport || 0) > 7*24*3600*1000){
+    h += '<div class="warnbar">Minął tydzień od ostatniej kopii zapasowej. Zrób kopię w zakładce „Więcej”.</div>';
+  }
+  h += '<div class="row"><div class="tile"><div class="l">' + (grouped ? 'Parametrów' : 'Na liście') + '</div><div class="v" style="color:var(--cyan)">' + listCount + '</div></div>' +
+       '<div class="tile ' + (pend ? 'danger' : '') + '"><div class="l">Do przywrócenia</div><div class="v" style="color:' + (pend ? 'var(--red)' : 'var(--green)') + '">' + pend + '</div></div></div>';
+  h += '<div class="chips">' + [['shift','Bieżąca'],['revert','Do przywrócenia'],['history','Historia']].map(function(c){
+    return '<button class="chip ' + (filter === c[0] ? 'on' : '') + '" data-filter="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div>';
+  h += '<div class="seg" role="group" aria-label="Widok listy"><button data-view="list" class="' + (grouped ? '' : 'on') + '">☰ Osobno</button><button data-view="group" class="' + (grouped ? 'on' : '') + '">▾ Wg parametru</button></div>';
+
+  if (!items.length) h += '<div class="empty">Brak wpisów w tym widoku.<br>Dotknij „Nowa zmiana”, aby dodać pierwszy.</div>';
+  if (grouped) h += groupsHtml(items, start);
+  else items.forEach(function(l){
+    var p = pending(l), carried = p && new Date(l.createdAt) < start, sup = !!l.supersededBy;
+    var meta = '';
+    if (areaName(l.areaId)) meta += '▣ ' + esc(areaName(l.areaId)) + '  ';
+    if (l.baseV && l.baseV !== l.oldV) meta += '↺ baza: ' + esc(l.baseV) + '  ';
+    if (l.note) meta += '✎ ' + esc(l.note);
+    var act;
+    if (p) act = '<button class="btn sm red" data-act="revert">⟲ Przywrócono (' + esc(baseOf(l)) + ')</button>';
+    else if (sup) act = '<span class="pill">zmieniono dalej</span>';
+    else if (l.isReverted) act = '<span class="pill">przywrócono ' + fmtTime(l.revertedAt) + '</span><button class="btn sm ghost" data-act="unrevert">Cofnij</button>';
+    else act = '<span class="pill" style="background:#14532d">zmiana trwała</span>';
+    h += '<div class="card ' + (p ? 'pend' : ((l.isReverted || sup) ? 'rev' : '')) + '" data-id="' + esc(l.id) + '">' +
+      '<div class="top"><span class="tag">' + esc(l.tag) + '</span><span>' +
+        (carried ? '<span class="pill warn">z poprzedniej zmiany</span>' : '') + (l.prevId ? '<span class="pill cont">kontynuacja</span>' : '') +
+        '<span class="pill">' + esc(l.param) + '</span></span></div>' +
+      '<div class="vals"><div class="old">Było: <b>' + esc(l.oldV) + '</b> ' + esc(l.unit) + '</div><span class="arrow">→</span>' +
+        '<div class="new">' + esc(l.newV) + ' <small>' + esc(l.unit) + '</small></div></div>' +
+      (meta ? '<div class="meta">' + meta + '</div>' : '') +
+      '<div class="foot"><small>' + fmtDT(l.createdAt) + '</small><div class="acts">' + act +
+        ((!l.isReverted && !sup) ? '<button class="btn sm" data-act="cont">↻ Kontynuuj</button>' : '') +
+        '<button class="btn sm" data-act="edit" aria-label="Edytuj">✎</button>' +
+        '<button class="btn sm" data-act="del" aria-label="Usuń">🗑</button></div></div></div>';
+  });
+  $('#view').innerHTML = h;
+}
+
+/* ---- Zdanie zmiany ---- */
+function handoverData(){
+  var now = new Date(), start = shiftStart(now);
+  var logs = state.logs.filter(function(l){ return new Date(l.createdAt) >= start || pending(l); }).sort(function(a,b){ return new Date(a.createdAt) - new Date(b.createdAt); });
+  return {
+    now: now, start: start,
+    pend: logs.filter(pending),
+    perm: logs.filter(function(l){ return !l.requiresRevert && !l.supersededBy && new Date(l.createdAt) >= start; }),
+    rev: logs.filter(function(l){ return l.isReverted && !l.supersededBy && new Date(l.createdAt) >= start; })
+  };
+}
+function handoverText(d){
+  var t = [];
+  t.push('ZDANIE ZMIANY - ' + shiftName(d.now) + (state.operator ? ' - ' + state.operator : '') + ' - ' + fmtFull(d.now));
+  t.push('');
+  t.push('DO PRZYWROCENIA (' + d.pend.length + '):');
+  d.pend.forEach(function(l){ t.push('- ' + l.tag + ' ' + l.param + ': ' + l.oldV + ' -> ' + l.newV + ' ' + (l.unit||'') + ' (wrocic do ' + baseOf(l) + ') [' + fmtTime(l.createdAt) + ']' + (l.note ? ' ' + l.note : '')); });
+  if (!d.pend.length) t.push('- brak');
+  t.push('');
+  t.push('ZMIANY TRWALE (' + d.perm.length + '):');
+  d.perm.forEach(function(l){ t.push('- ' + l.tag + ' ' + l.param + ': ' + l.oldV + ' -> ' + l.newV + ' ' + (l.unit||'') + ' [' + fmtTime(l.createdAt) + ']'); });
+  if (!d.perm.length) t.push('- brak');
+  t.push('');
+  t.push('PRZYWROCONE W TRAKCIE ZMIANY (' + d.rev.length + '):');
+  d.rev.forEach(function(l){ t.push('- ' + l.tag + ' ' + l.param + ': wrocono do ' + baseOf(l) + ' [' + fmtTime(l.revertedAt) + ']'); });
+  if (!d.rev.length) t.push('- brak');
+  return t.join('\n');
+}
+function renderHandover(){
+  var d = handoverData();
+  function grp(title, arr, cls, fn){
+    var h = '<div class="grp ' + cls + '"><div class="gh">' + title + ' (' + arr.length + ')</div>';
+    arr.forEach(function(l){ h += '<div class="gi">' + fn(l) + '</div>'; });
+    if (!arr.length) h += '<div class="gi" style="color:var(--muted)">' + (cls === 'd' ? '✔ Wszystkie parametry tymczasowe przywrócone.' : 'brak') + '</div>';
+    return h + '</div>';
+  }
+  var h = '<h3 style="margin:4px 0 12px">Raport zdania zmiany</h3>';
+  h += grp('⚠ Do przywrócenia / przekazania', d.pend, 'd', function(l){
+    return '<b class="mono2">' + esc(l.tag) + '</b> <span class="pill">' + esc(l.param) + '</span><br><small>' + esc(l.oldV) + ' → <b>' + esc(l.newV) + '</b> ' + esc(l.unit) +
+      ' · wrócić do <b>' + esc(baseOf(l)) + '</b> · ' + fmtDT(l.createdAt) + (l.note ? '<br>' + esc(l.note) : '') + '</small>'; });
+  h += grp('Zmiany trwałe', d.perm, '', function(l){
+    return '<b class="mono2">' + esc(l.tag) + '</b> ' + esc(l.param) + ': ' + esc(l.oldV) + ' → <b>' + esc(l.newV) + '</b> ' + esc(l.unit) + ' <small>' + fmtTime(l.createdAt) + '</small>'; });
+  h += grp('Przywrócone w trakcie zmiany', d.rev, '', function(l){
+    return '<b class="mono2">' + esc(l.tag) + '</b> ' + esc(l.param) + ': wrócono do ' + esc(baseOf(l)) + ' <small>' + fmtTime(l.revertedAt) + '</small>'; });
+  h += '<div class="box no-print"><label style="margin-top:0">Tekst do skopiowania</label><textarea class="rep" id="repText" readonly>' + esc(handoverText(d)) + '</textarea>' +
+       '<div class="row" style="margin-top:10px"><button class="btn primary" style="flex:1" id="repCopy">Skopiuj</button>' +
+       (navigator.share ? '<button class="btn" style="flex:1" id="repShare">Udostępnij</button>' : '') +
+       '<button class="btn" style="flex:1" onclick="window.print()">Drukuj</button></div></div>';
+  $('#view').innerHTML = h;
+}
+
+/* ---- Więcej: obszary, operator, kopie zapasowe ---- */
+function renderMore(){
+  var h = '';
+  h += '<div class="box"><h4>Operator</h4><label style="margin-top:0" for="opName">Imię / login (do raportu)</label>' +
+       '<input type="text" id="opName" maxlength="40" value="' + esc(state.operator) + '"></div>';
+
+  h += '<div class="box"><h4>Obszary</h4>';
+  state.areas.forEach(function(a){
+    h += '<div class="li" data-aid="' + esc(a.id) + '"><span>' + esc(a.name) + (a.active ? '' : ' <span class="pill">nieaktywny</span>') + '</span>' +
+         '<span class="acts"><button class="btn sm" data-aact="ren">✎</button><button class="btn sm" data-aact="tog">' + (a.active ? 'Ukryj' : 'Pokaż') + '</button><button class="btn sm" data-aact="del">🗑</button></span></div>';
+  });
+  h += '<div class="row" style="margin-top:10px"><input type="text" id="newArea" maxlength="50" placeholder="Nazwa nowego obszaru"><button class="btn primary" id="addArea">Dodaj</button></div></div>';
+
+  var last = state.lastExport ? fmtFull(state.lastExport) : 'nigdy';
+  h += '<div class="box"><h4>Kopia zapasowa</h4><p class="hint" style="margin:0 0 10px">Ostatnia kopia: <b>' + last + '</b>. Dane są w pamięci przeglądarki; ' +
+       'wyczyszczenie danych przeglądarki je usunie, więc rób kopię regularnie (np. na koniec zmiany).</p>' +
+       '<div class="row" style="flex-wrap:wrap"><button class="btn" style="flex:1 1 45%" id="expJson">Zapisz kopię (JSON)</button><button class="btn" style="flex:1 1 45%" id="expCsv">Eksport CSV</button>' +
+       '<button class="btn" style="flex:1 1 45%" id="copyJson">Skopiuj kopię do schowka</button>' +
+       '<label class="btn" style="flex:1 1 45%;margin:0;text-align:center;text-transform:none;letter-spacing:0;font-size:16px;color:var(--text)">Wczytaj z pliku<input type="file" id="impFile" accept=".json,application/json" style="display:none"></label></div>' +
+       '<label for="impText">Lub wklej tekst kopii</label><textarea id="impText" rows="3" placeholder="Wklej tu zawartość kopii JSON"></textarea>' +
+       '<button class="btn block" style="margin-top:8px" id="impPaste">Wczytaj wklejony tekst</button></div>';
+
+  h += '<div class="box"><h4>Stan zapisu danych</h4><p class="hint" style="margin:0">Wpisów: <b>' + state.logs.length + '</b><br>' +
+       'IndexedDB: <b>' + (storageInfo.idb ? 'OK' : 'niedostępne') + '</b> · localStorage: <b>' + (storageInfo.ls ? 'OK' : 'niedostępne') + '</b>' +
+       (storageInfo.persisted === true ? ' · trwały zapis: <b>tak</b>' : '') + '</p>' +
+       '<button class="btn red block" style="margin-top:12px" id="wipe">Usuń wszystkie dane</button></div>';
+
+  h += '<p class="hint" style="text-align:center">Aplikacja działa w pełni offline. Nie wpisuj danych krytycznych instalacji — tylko tagi i wartości.</p>';
+  $('#view').innerHTML = h;
+}
+
+/* ================= FORMULARZ ================= */
+var selParam = 'SP', contFrom = null, unitOpen = false;
+var UNITS = ['%', '°C', 'm³', 'm³/h', 't/h', 'nm³', 'kPa'];
+/* jednostka wybierana kliknięciem; „inne” pokazuje pole na własną jednostkę */
+function buildUnits(){
+  var cur = $('#fUnit').value.trim();
+  var custom = unitOpen || (cur && UNITS.indexOf(cur) < 0);
+  $('#fUnits').innerHTML = UNITS.map(function(u){
+    return '<button type="button" class="uchip' + (cur === u ? ' on' : '') + '" data-u="' + esc(u) + '">' + esc(u) + '</button>';
+  }).join('') + '<button type="button" class="uchip' + (custom ? ' on' : '') + '" data-u="__other">inne</button>';
+  $('#fUnit').style.display = custom ? '' : 'none';
+}
+function numericParam(p){ return p !== 'MODE'; }
+function buildParams(){
+  $('#fParams').innerHTML = PARAMS.map(function(p){ return '<button type="button" data-p="' + p + '"' + (contFrom ? ' disabled' : '') + ' class="' + (p === selParam ? 'on' : '') + '">' + p + '</button>'; }).join('');
+}
+/* klawiatura numeryczna dla wartości; dla MODE klawiatura tekstowa + szybkie przyciski */
+function applyValueMode(){
+  var num = numericParam(selParam);
+  ['fOld','fNew'].forEach(function(id){
+    var el = $('#' + id);
+    el.setAttribute('inputmode', num ? 'decimal' : 'text');
+    if (num) el.removeAttribute('autocapitalize'); else el.setAttribute('autocapitalize', 'characters');
+  });
+  document.querySelectorAll('.signbtn').forEach(function(b){ b.style.display = num ? '' : 'none'; });
+  document.querySelectorAll('.qchips').forEach(function(c){
+    c.innerHTML = num ? '' : ['AUTO','MAN','CAS'].map(function(v){ return '<button type="button" class="qchip" data-v="' + v + '">' + v + '</button>'; }).join('');
+  });
+}
+function fillAreas(sel){
+  var h = '<option value="">— brak —</option>';
+  state.areas.forEach(function(a){ if (a.active || a.id === sel) h += '<option value="' + esc(a.id) + '"' + (a.id === sel ? ' selected' : '') + '>' + esc(a.name) + '</option>'; });
+  $('#fArea').innerHTML = h;
+}
+function fillTags(){
+  var seen = {}, out = [];
+  sorted(state.logs).forEach(function(l){ if (!seen[l.tag] && out.length < 20){ seen[l.tag] = 1; out.push(l.tag); } });
+  $('#tagList').innerHTML = out.map(function(t){ return '<option value="' + esc(t) + '">'; }).join('');
+}
+/* openForm(id)        - edycja wpisu
+   openForm(null, id)  - kontynuacja: nowy wpis dla tego samego parametru, "przed" = ostatnia wartość */
+function openForm(id, contId){
+  editingId = id || null;
+  var l = id ? findLog(id) : null;
+  var c = contId ? findLog(contId) : null;
+  contFrom = c ? c.id : null;
+  var src = l || c;
+  $('#formTitle').textContent = c ? 'Kontynuacja: ' + c.tag + ' ' + c.param : (l ? 'Edycja wpisu' : 'Nowa korekta parametru');
+  $('#contNote').textContent = c ? 'Wartość bazowa do przywrócenia: ' + baseOf(c) + (c.unit ? ' ' + c.unit : '') : '';
+  $('#fTag').value = src ? src.tag : '';
+  $('#fTag').readOnly = !!c;
+  selParam = src ? src.param : 'SP'; buildParams();
+  $('#fOld').value = l ? l.oldV : (c ? c.newV : '');
+  $('#fNew').value = l ? l.newV : '';
+  $('#fUnit').value = src ? (src.unit || '') : '';
+  $('#fNote').value = l ? (l.note || '') : '';
+  $('#fRev').checked = l ? l.requiresRevert : (c ? c.requiresRevert : true);
+  unitOpen = false; buildUnits();
+  fillAreas(src ? src.areaId : ''); fillTags(); applyValueMode();
+  $('#fErr').textContent = '';
+  $('#ov').classList.add('open');
+  setTimeout(function(){ (c ? $('#fNew') : $('#fTag')).focus(); }, 150);
+}
+function closeForm(){ $('#ov').classList.remove('open'); editingId = null; contFrom = null; $('#fTag').readOnly = false; }
+
+function saveForm(){
+  var num = numericParam(selParam);
+  function norm(v){ v = v.trim(); if (num && /^-?\d+,\d+$/.test(v)) v = v.replace(',', '.'); if (!num) v = v.toUpperCase(); return v; }
+  var tag = $('#fTag').value.trim().toUpperCase();
+  var oldV = norm($('#fOld').value), newV = norm($('#fNew').value);
+  var unit = $('#fUnit').value.trim(), note = $('#fNote').value.trim();
+  var err = '';
+  if (!tag) err = 'Podaj tag DCS.';
+  else if (!TAG_RE.test(tag)) err = 'Tag: tylko litery, cyfry, myślnik, kropka, podkreślenie.';
+  else if (PARAMS.indexOf(selParam) < 0) err = 'Niedozwolony parametr.';
+  else if (!oldV) err = 'Podaj wartość PRZED.';
+  else if (!newV) err = 'Podaj wartość PO.';
+  if (err){ $('#fErr').textContent = err; return; }
+
+  var areaId = $('#fArea').value || '';
+  var req = $('#fRev').checked;
+  if (editingId){
+    state.logs.forEach(function(l){
+      if (l.id === editingId){ l.tag = tag; l.param = selParam; l.oldV = oldV; l.newV = newV; l.unit = unit; l.note = note; l.areaId = areaId; l.requiresRevert = req; }
+    });
+    toast('Wpis zaktualizowany.');
+  } else {
+    var now = new Date(), nl = { id: uid(), tag: tag, param: selParam, oldV: oldV, newV: newV, unit: unit, note: note, areaId: areaId,
+      requiresRevert: req, isReverted: false, createdAt: now.toISOString(), revertedAt: null, shiftType: shiftName(now) };
+    var prev = contFrom ? findLog(contFrom) : null;
+    if (prev){ nl.prevId = prev.id; nl.baseV = baseOf(prev); prev.supersededBy = nl.id; }
+    state.logs.push(nl);
+    toast((prev ? 'Kontynuacja zapisana: ' : 'Zapisano: ') + tag + ' ' + selParam + ' ' + oldV + ' → ' + newV);
+  }
+  save(); closeForm(); render();
+}
+
+/* ================= AKCJE ================= */
+function findLog(id){ for (var i=0;i<state.logs.length;i++) if (state.logs[i].id === id) return state.logs[i]; return null; }
+
+function toast(msg, bad){
+  var t = $('#toast'); t.textContent = msg; t.className = 'toast' + (bad ? ' bad' : ''); t.style.display = 'block';
+  clearTimeout(toast._t); toast._t = setTimeout(function(){ t.style.display = 'none'; }, bad ? 6000 : 2600);
+}
+function copyText(text, okMsg){
+  function fallback(){
+    var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); toast(okMsg); }catch(e){ toast('Nie udało się skopiować.', true); }
+    document.body.removeChild(ta);
+  }
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function(){ toast(okMsg); }, fallback);
+  else fallback();
+}
+function download(name, mime, content){
+  try{
+    var blob = new Blob([content], { type: mime });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 5000);
+    return true;
+  }catch(e){ return false; }
+}
+function stamp(){ var d = new Date(); return d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate()) + '_' + pad(d.getHours()) + pad(d.getMinutes()); }
+
+function exportJson(){
+  var ok = download('dcs_shift_tracker_' + stamp() + '.json', 'application/json', JSON.stringify(state, null, 1));
+  if (ok){ state.lastExport = Date.now(); save(); toast('Kopia zapisana (sprawdź folder Pobrane).'); renderMore(); }
+  else toast('Nie udało się zapisać pliku. Użyj „Skopiuj kopię do schowka”.', true);
+}
+function csvCell(v){ v = String(v == null ? '' : v); return /[";\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+function exportCsv(){
+  var rows = [['Czas','Zmiana','Tag','Parametr','Przed','Po','Jednostka','Obszar','Notatka','Musi wrocic','Przywrocono','Czas przywrocenia','Wartosc bazowa','Kontynuacja']];
+  state.logs.slice().sort(function(a,b){ return new Date(a.createdAt) - new Date(b.createdAt); }).forEach(function(l){
+    rows.push([fmtFull(l.createdAt), l.shiftType, l.tag, l.param, l.oldV, l.newV, l.unit, areaName(l.areaId), l.note,
+      l.requiresRevert ? 'tak' : 'nie', l.isReverted ? 'tak' : 'nie', l.revertedAt ? fmtFull(l.revertedAt) : '', baseOf(l), l.prevId ? 'tak' : 'nie']);
+  });
+  var csv = '\ufeff' + rows.map(function(r){ return r.map(csvCell).join(';'); }).join('\r\n');
+  if (!download('dcs_wpisy_' + stamp() + '.csv', 'text/csv;charset=utf-8', csv)) toast('Nie udało się zapisać pliku CSV.', true);
+}
+function importState(json){
+  var s = parseState(json);
+  if (!s){ toast('To nie jest poprawna kopia zapasowa.', true); return; }
+  if (!confirm('Wczytanie kopii ZASTĄPI obecne dane (' + state.logs.length + ' wpisów) danymi z kopii (' + s.logs.length + ' wpisów). Kontynuować?')) return;
+  state = s; if (!state.areas.length) state.areas = defaultState().areas;
+  save(); toast('Wczytano kopię zapasową.'); render();
+}
+
+/* ================= ZDARZENIA ================= */
+document.querySelectorAll('nav button').forEach(function(b){ b.addEventListener('click', function(){ setTab(b.getAttribute('data-tab')); }); });
+$('#fab').addEventListener('click', function(){ openForm(); });
+$('#fCancel').addEventListener('click', closeForm);
+$('#fSave').addEventListener('click', saveForm);
+$('#ov').addEventListener('click', function(e){
+  if (e.target === this){ closeForm(); return; }
+  var t = e.target;
+  if (t.getAttribute && t.getAttribute('data-sign')){
+    var el = $('#' + t.getAttribute('data-sign')), v = el.value.trim();
+    el.value = v.charAt(0) === '-' ? v.slice(1) : '-' + v; el.focus();
+  } else if (t.classList && t.classList.contains('uchip')){
+    var u = t.getAttribute('data-u'), inp = $('#fUnit');
+    if (u === '__other'){ unitOpen = true; if (UNITS.indexOf(inp.value.trim()) >= 0) inp.value = ''; buildUnits(); inp.focus(); }
+    else { inp.value = (inp.value.trim() === u) ? '' : u; unitOpen = false; buildUnits(); }
+  } else if (t.classList && t.classList.contains('qchip')){
+    $('#' + t.parentNode.getAttribute('data-for')).value = t.getAttribute('data-v');
+  }
+});
+$('#fParams').addEventListener('click', function(e){
+  var p = e.target.getAttribute && e.target.getAttribute('data-p'); if (!p) return;
+  selParam = p; buildParams(); applyValueMode();
+});
+var nextField = { fTag: 'fOld', fOld: 'fNew' };
+['fTag','fOld','fNew','fUnit','fNote'].forEach(function(id){
+  $('#' + id).addEventListener('keydown', function(e){
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    if (nextField[id]) $('#' + nextField[id]).focus(); else saveForm();
+  });
+});
+
+$('#view').addEventListener('click', function(e){
+  var t = e.target;
+  if (t.getAttribute('data-filter')){ filter = t.getAttribute('data-filter'); renderBoard(); return; }
+
+  if (t.getAttribute('data-view')){ state.viewMode = t.getAttribute('data-view'); save(); renderBoard(); return; }
+  var act = t.getAttribute('data-act');
+  if (act === 'toggle'){ var gk = t.getAttribute('data-gk'); openGroups[gk] = !openGroups[gk]; renderBoard(); return; }
+  if (act){
+    var card = t.closest('.card'); var l = findLog(t.getAttribute('data-lid') || (card && card.getAttribute('data-id'))); if (!l) return;
+    if (act === 'revert'){ l.isReverted = true; l.revertedAt = new Date().toISOString(); save(); toast(l.tag + ' ' + l.param + ' przywrócono do ' + l.oldV); renderBoard(); }
+    else if (act === 'unrevert'){ l.isReverted = false; l.revertedAt = null; save(); toast('Cofnięto oznaczenie przywrócenia.'); renderBoard(); }
+    else if (act === 'edit') openForm(l.id);
+    else if (act === 'cont') openForm(null, l.id);
+    else if (act === 'del'){ if (confirm('Usunąć wpis ' + l.tag + ' ' + l.param + '?')){ state.logs.forEach(function(x){ if (x.supersededBy === l.id) x.supersededBy = ''; }); state.logs = state.logs.filter(function(x){ return x.id !== l.id; }); save(); toast('Wpis usunięty.'); renderBoard(); } }
+    return;
+  }
+
+  var aact = t.getAttribute('data-aact');
+  if (aact){
+    var row = t.closest('[data-aid]'); var id = row.getAttribute('data-aid');
+    var a = state.areas.filter(function(x){ return x.id === id; })[0]; if (!a) return;
+    if (aact === 'ren'){ var n = prompt('Nowa nazwa obszaru:', a.name); if (n && n.trim()){ a.name = n.trim().slice(0, 50); save(); renderMore(); } }
+    else if (aact === 'tog'){ a.active = !a.active; save(); renderMore(); }
+    else if (aact === 'del'){ if (confirm('Usunąć obszar „' + a.name + '”? Wpisy zostaną zachowane bez przypisania do obszaru.')){
+      state.areas = state.areas.filter(function(x){ return x.id !== id; });
+      state.logs.forEach(function(l){ if (l.areaId === id) l.areaId = ''; }); save(); renderMore(); } }
+    return;
+  }
+
+  switch (t.id){
+    case 'addArea':
+      var v = $('#newArea').value.trim(); if (!v){ toast('Podaj nazwę obszaru.', true); return; }
+      state.areas.push({ id: uid(), name: v.slice(0, 50), active: true }); save(); renderMore(); break;
+    case 'repCopy': copyText($('#repText').value, 'Raport skopiowany.'); break;
+    case 'repShare': navigator.share({ title: 'Zdanie zmiany', text: $('#repText').value }).catch(function(){}); break;
+    case 'expJson': exportJson(); break;
+    case 'expCsv': exportCsv(); break;
+    case 'copyJson': copyText(JSON.stringify(state), 'Kopia skopiowana do schowka.'); state.lastExport = Date.now(); save(); break;
+    case 'impPaste': importState($('#impText').value); break;
+    case 'wipe':
+      if (confirm('Usunąć WSZYSTKIE wpisy i ustawienia z tego telefonu? Tej operacji nie można cofnąć.') && confirm('Na pewno? Upewnij się, że masz kopię zapasową.')){
+        var op = state.operator; state = defaultState(); state.operator = op; save(); toast('Dane usunięte.'); render();
+      } break;
+  }
+});
+$('#view').addEventListener('change', function(e){
+  if (e.target.id === 'impFile' && e.target.files[0]){
+    var r = new FileReader(); r.onload = function(){ importState(String(r.result)); }; r.readAsText(e.target.files[0]); e.target.value = '';
+  }
+});
+$('#view').addEventListener('input', function(e){
+  if (e.target.id === 'opName'){ state.operator = e.target.value.trim().slice(0, 40); clearTimeout(saveTimer); saveTimer = setTimeout(save, 400); }
+});
+
+/* odświeżanie nagłówka zmiany (np. o 06:00 / 18:00) */
+setInterval(function(){ if (!$('#ov').classList.contains('open')) render(); }, 60000);
+document.addEventListener('visibilitychange', function(){ if (!document.hidden && !$('#ov').classList.contains('open')) render(); });
+
+/* ================= START ================= */
+load().then(function(){ setTab('board'); });
+})();
+</script>
+</body>
+</html>
