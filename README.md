@@ -3,26 +3,54 @@
 Aplikacja internetowa (mobile-first) dla operatorów systemu DCS Honeywell Experion PKS.
 Pozwala zapisywać zmiany nastaw i parametrów w trakcie zmiany roboczej (tag, parametr,
 wartość przed i po, oznaczenie „do przywrócenia”), prowadzić na bieżąco listę takich zmian
-oraz przygotować zestawienie do zdania zmiany.
+i przygotować zestawienie do zdania zmiany. Operator nie musi pamiętać, co zmienił.
 
 Projekt na przedmiot **Programowanie aplikacji internetowych**
 (Społeczna Wyższa Szkoła im. Pawła Włodkowica w Płocku).
 
-> Aplikacja nie przechowuje żadnych krytycznych danych procesowych — tylko ogólne
-> oznaczenia tagów i wartości.
+> Aplikacja nie przechowuje krytycznych danych procesowych — tylko ogólne oznaczenia
+> tagów i wartości.
 
-## Plan technologiczny
+## Technologie
 
 - ASP.NET Core MVC (.NET 8), Razor
 - Entity Framework Core 8 (Code First) + SQL Server LocalDB
-- ASP.NET Core Identity (role: Admin, Operator)
-- Bootstrap 5, interfejs mobile-first, PWA (manifest + service worker)
+- ASP.NET Core Identity (role: Admin, Operator), blokada konta po 5 błędnych logowaniach
+- Bootstrap 5 i Bootstrap Icons (lokalne kopie), interfejs mobile-first
+- PWA: manifest i service worker (w pamięci podręcznej tylko pliki statyczne)
 
-## Stan prac
+## Funkcje
 
-Repozytorium jest rozwijane etapami — historia commitów pokazuje kolejne kroki
-(modele, baza danych, uwierzytelnianie, widoki, panel administratora, dokumentacja).
+- lista zmian bieżącej zmiany roboczej oraz wpisów „z poprzedniej zmiany” (nieprzywrócone)
+- dodawanie, edycja, przywracanie wartości i usuwanie wpisów
+- zdanie zmiany (zestawienie do przekazania następnej zmianie)
+- zmiany robocze 12-godzinne: dzienna 06:00–18:00, nocna 18:00–06:00
+- panel administratora: historia wszystkich wpisów z filtrami, użytkownicy, obszary procesowe
 
-## Zmiany
+## Uruchomienie (Visual Studio 2022)
 
-Zmiany zmianowe: dzienna 06:00–18:00, nocna 18:00–06:00.
+1. Sklonuj repozytorium i otwórz `DcsShiftTracker.sln`.
+2. W Konsoli menedżera pakietów utwórz bazę:
+   ```
+   Add-Migration InitialDcsDatabase
+   Update-Database
+   ```
+   Baza `DcsShiftTrackerDb` powstaje w `(localdb)\mssqllocaldb`.
+3. Uruchom projekt (F5). Dane początkowe (role, konta testowe, obszary) dodaje seeder.
+
+Konta testowe (tylko do prac nad aplikacją): `admin / Admin123!`,
+`operator1 / Operator123!`, `operator2 / Operator123!`.
+
+## Struktura
+
+```
+DcsShiftTracker/   projekt ASP.NET Core MVC (Models, Data, Controllers, Views, wwwroot)
+docs/              dokumentacja projektu i diagram ERD
+offline/           samodzielna wersja offline w jednym pliku HTML (IndexedDB)
+```
+
+## Zabezpieczenia
+
+Globalna ochrona antiforgery, modele formularzy chroniące przed over-postingiem,
+kontrola dostępu do cudzych wpisów, ochrona przed open redirect, kodowanie wyjścia
+w Razorze, parametryzowane zapytania EF Core.
