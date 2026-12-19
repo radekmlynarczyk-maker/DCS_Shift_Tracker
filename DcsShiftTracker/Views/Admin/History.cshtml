@@ -92,9 +92,13 @@ else
                         <td><span class="badge bg-secondary">@item.ParameterType</span></td>
                         <td>@item.OldValue → <strong>@item.NewValue</strong> @item.Unit</td>
                         <td>
-                            @if (item.RequiresRevert && !item.IsReverted)
+                            @if (item.IsPending)
                             {
                                 <span class="badge bg-danger">do przywrócenia</span>
+                            }
+                            else if (item.IsSuperseded && !item.IsReverted)
+                            {
+                                <span class="badge bg-info-subtle text-info-emphasis border">kontynuowano</span>
                             }
                             else if (item.IsReverted)
                             {

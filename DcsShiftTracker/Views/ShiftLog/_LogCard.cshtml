@@ -1,0 +1,73 @@
+@model ShiftLog
+@{
+    var shiftStart = (DateTime)ViewData["ShiftStart"];
+    var pending = Model.IsPending;
+    var carried = Model.CreatedAt < shiftStart && pending;
+    var border = pending ? "border-danger" : Model.IsSuperseded ? "border-info" : Model.IsReverted ? "border-secondary" : "border-success";
+    var canContinue = !Model.IsSuperseded && !Model.IsReverted;
+}
+<div class="card shadow-sm border-start border-4 @border">
+    <div class="card-body p-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <span class="fs-5 fw-bold font-monospace">@Model.TagName</span>
+            <span>
+                @if (carried) { <span class="badge bg-warning text-dark">z poprzedniej zmiany</span> }
+                @if (Model.PreviousLogId.HasValue || !string.IsNullOrEmpty(Model.BaseValue)) { <span class="badge bg-info-subtle text-info-emphasis border">kontynuacja</span> }
+                <span class="badge bg-secondary">@Model.ParameterType</span>
+            </span>
+        </div>
+        <div class="d-flex align-items-center justify-content-between my-2">
+            <div class="text-secondary">Było: <span class="text-decoration-line-through fw-bold">@Model.OldValue</span> @Model.Unit</div>
+            <i class="bi bi-arrow-right fs-4 text-info"></i>
+            <div class="fs-5 fw-bold text-success">@Model.NewValue <small>@Model.Unit</small></div>
+        </div>
+        @if (!string.IsNullOrEmpty(Model.BaseValue))
+        {
+            <div class="small text-info mb-1"><i class="bi bi-flag"></i> Wartość bazowa (do przywrócenia): <strong>@Model.BaseValue</strong> @Model.Unit</div>
+        }
+        @if (!string.IsNullOrEmpty(Model.Note) || Model.Area != null)
+        {
+            <div class="small text-secondary mb-1">
+                @if (Model.Area != null) { <span class="me-2"><i class="bi bi-diagram-3"></i> @Model.Area.Name</span> }
+                @if (!string.IsNullOrEmpty(Model.Note)) { <span><i class="bi bi-chat-left-text"></i> @Model.Note</span> }
+            </div>
+        }
+        <div class="d-flex justify-content-between align-items-center pt-2 border-top flex-wrap gap-1">
+            <small class="text-secondary"><i class="bi bi-clock"></i> @Model.CreatedAt.ToString("dd.MM HH:mm")</small>
+            <div class="d-flex gap-1 align-items-center flex-wrap justify-content-end">
+                @if (pending)
+                {
+                    <form asp-action="Revert" asp-route-id="@Model.Id" method="post" class="d-inline">
+                        <button type="submit" class="btn btn-sm btn-danger fw-bold">
+                            <i class="bi bi-arrow-counterclockwise"></i> Przywrócono (@Model.RevertTo)
+                        </button>
+                    </form>
+                }
+                else if (Model.IsSuperseded && !Model.IsReverted)
+                {
+                    <span class="badge bg-info-subtle text-info-emphasis border"><i class="bi bi-arrow-return-right"></i> Kontynuowano</span>
+                }
+                else if (Model.IsReverted)
+                {
+                    <span class="badge bg-secondary"><i class="bi bi-check-all"></i> Przywrócono @Model.RevertedAt?.ToString("HH:mm")</span>
+                }
+                else
+                {
+                    <span class="badge bg-success-subtle text-success-emphasis border">Zmiana trwała</span>
+                }
+                @if (canContinue)
+                {
+                    <button type="button" class="btn btn-sm btn-outline-info" title="Kontynuuj - kolejna zmiana tego parametru"
+                            data-bs-toggle="modal" data-bs-target="#quickAddModal"
+                            data-continue-id="@Model.Id" data-tag="@Model.TagName" data-param="@Model.ParameterType"
+                            data-old="@Model.NewValue" data-base="@Model.RevertTo" data-unit="@Model.Unit"
+                            data-area="@Model.AreaId" data-revert="@(Model.RequiresRevert ? "true" : "false")">
+                        <i class="bi bi-arrow-return-right"></i> Kontynuuj
+                    </button>
+                }
+                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-secondary" aria-label="Edytuj" title="Edytuj"><i class="bi bi-pencil"></i></a>
+                <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-secondary" aria-label="Usuń" title="Usuń"><i class="bi bi-trash"></i></a>
+            </div>
+        </div>
+    </div>
+</div>

@@ -20,6 +20,8 @@ namespace DcsShiftTracker.Controllers
             _context = context;
         }
 
+        private const string ViewModeCookie = "dcs.viewMode";
+
         private string CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         // Operator ma dostęp tylko do własnych wpisów, Admin do wszystkich (ochrona przed IDOR)
@@ -35,31 +37,62 @@ namespace DcsShiftTracker.Controllers
         }
 
         // GET: /ShiftLog  - tablica bieżącej zmiany
-        public async Task<IActionResult> Index(string filter)
+        public async Task<IActionResult> Index(string filter, string view)
         {
             var uid = CurrentUserId;
             var shiftStart = ShiftHelper.GetShiftStart(DateTime.Now);
 
+            // Tryb widoku (każdy wpis osobno / grupowanie po parametrze) zapamiętany w ciasteczku
+            if (view == "list" || view == "group")
+                Response.Cookies.Append(ViewModeCookie, view, new CookieOptions
+                {
+                    Expires = DateTimeOffset.Now.AddYears(1),
+                    HttpOnly = true,
+                    SameSite = SameSiteMode.Lax,
+                    IsEssential = true
+                });
+            else
+                view = Request.Cookies[ViewModeCookie] == "group" ? "group" : "list";
+
             var query = _context.ShiftLogs.Include(s => s.Area).Where(s => s.UserId == uid);
 
             // Domyślnie: wpisy bieżącej zmiany + niezwrócone parametry z poprzednich zmian
+            // (wpis zastąpiony kontynuacją nie jest już "do przywrócenia" - przejmuje to jego następca)
             if (filter == "history")
-                query = query.Where(s => s.CreatedAt < shiftStart && !(s.RequiresRevert && !s.IsReverted));
+                query = query.Where(s => s.CreatedAt < shiftStart &&
+                                         !(s.RequiresRevert && !s.IsReverted && !s.IsSuperseded));
             else
-                query = query.Where(s => s.CreatedAt >= shiftStart || (s.RequiresRevert && !s.IsReverted));
+                query = query.Where(s => s.CreatedAt >= shiftStart ||
+                                         (s.RequiresRevert && !s.IsReverted && !s.IsSuperseded));
 
             var items = await query.OrderByDescending(s => s.CreatedAt).ToListAsync();
 
             // Liczniki zawsze dotyczą aktywnej zmiany
             var pending = await _context.ShiftLogs
-                .CountAsync(s => s.UserId == uid && s.RequiresRevert && !s.IsReverted);
+                .CountAsync(s => s.UserId == uid && s.RequiresRevert && !s.IsReverted && !s.IsSuperseded);
 
             if (filter == "revert")
-                items = items.Where(s => s.RequiresRevert && !s.IsReverted).ToList();
+                items = items.Where(s => s.IsPending).ToList();
+
+            // Widok grupowany: jedna pozycja na parametr (tag + rodzaj), najnowsze i oczekujące na górze
+            var groups = items
+                .GroupBy(s => new { s.TagName, s.ParameterType })
+                .Select(g => new ShiftLogGroup
+                {
+                    TagName = g.Key.TagName,
+                    ParameterType = g.Key.ParameterType,
+                    Items = g.OrderBy(s => s.CreatedAt).ToList(),
+                    Latest = g.OrderByDescending(s => s.CreatedAt).First()
+                })
+                .OrderByDescending(g => g.HasPending)
+                .ThenByDescending(g => g.Latest.CreatedAt)
+                .ToList();
 
             var vm = new ShiftBoardViewModel
             {
                 Filter = filter,
+                ViewMode = view,
+                Groups = groups,
                 ShiftName = ShiftHelper.GetShiftName(DateTime.Now),
                 ShiftStart = shiftStart,
                 Items = items,
@@ -81,6 +114,19 @@ namespace DcsShiftTracker.Controllers
             if (input.AreaId.HasValue && !await _context.ProcessAreas.AnyAsync(a => a.Id == input.AreaId))
                 ModelState.AddModelError(nameof(input.AreaId), "Wybrany obszar nie istnieje.");
 
+            // Kontynuacja: kolejna zmiana tego samego parametru, wpis poprzedni musi być aktywny i własny
+            ShiftLog previous = null;
+            if (input.PreviousLogId.HasValue)
+            {
+                previous = await _context.ShiftLogs.FindAsync(input.PreviousLogId.Value);
+                if (previous == null || previous.UserId != CurrentUserId)
+                    ModelState.AddModelError(nameof(input.PreviousLogId), "Nie znaleziono wpisu do kontynuacji.");
+                else if (previous.IsSuperseded)
+                    ModelState.AddModelError(nameof(input.PreviousLogId), "Ten wpis ma już kontynuację - kontynuuj ostatni wpis w łańcuchu.");
+                else if (previous.IsReverted)
+                    ModelState.AddModelError(nameof(input.PreviousLogId), "Parametr został już przywrócony - dodaj nowy wpis.");
+            }
+
             if (!ModelState.IsValid)
             {
                 TempData["Error"] = string.Join(" ", ModelState.Values
@@ -91,8 +137,9 @@ namespace DcsShiftTracker.Controllers
             var now = DateTime.Now;
             var log = new ShiftLog
             {
-                TagName = input.TagName.Trim().ToUpperInvariant(),
-                ParameterType = input.ParameterType,
+                // przy kontynuacji tag i parametr pochodzą z poprzedniego wpisu
+                TagName = previous?.TagName ?? input.TagName.Trim().ToUpperInvariant(),
+                ParameterType = previous?.ParameterType ?? input.ParameterType,
                 OldValue = input.OldValue.Trim(),
                 NewValue = input.NewValue.Trim(),
                 Unit = input.Unit?.Trim(),
@@ -105,10 +152,20 @@ namespace DcsShiftTracker.Controllers
                 UserId = CurrentUserId        // ustawiane po stronie serwera
             };
 
+            if (previous != null)
+            {
+                log.PreviousLogId = previous.Id;
+                log.BaseValue = previous.RevertTo;   // wartość sprzed pierwszej zmiany w łańcuchu
+                log.AreaId ??= previous.AreaId;
+                previous.IsSuperseded = true;        // obowiązek przywrócenia przechodzi na nowy wpis
+            }
+
             _context.ShiftLogs.Add(log);
             await _context.SaveChangesAsync();
 
-            TempData["Success"] = $"Zapisano: {log.TagName} {log.ParameterType} {log.OldValue} → {log.NewValue}";
+            TempData["Success"] = previous == null
+                ? $"Zapisano: {log.TagName} {log.ParameterType} {log.OldValue} → {log.NewValue}"
+                : $"Zapisano kontynuację: {log.TagName} {log.ParameterType} {log.OldValue} → {log.NewValue} (wartość bazowa {log.BaseValue})";
             return RedirectToAction(nameof(Index));
         }
 
@@ -172,11 +229,17 @@ namespace DcsShiftTracker.Controllers
             if (log == null) return NotFound();
             if (!CanAccess(log)) return Forbid();
 
+            if (log.IsSuperseded)
+            {
+                TempData["Error"] = "Ten wpis ma kontynuację - przywróć ostatni wpis w łańcuchu.";
+                return RedirectToAction(nameof(Index));
+            }
+
             log.IsReverted = true;
             log.RevertedAt = DateTime.Now;
             await _context.SaveChangesAsync();
 
-            TempData["Success"] = $"{log.TagName} {log.ParameterType} oznaczono jako przywrócone do {log.OldValue}.";
+            TempData["Success"] = $"{log.TagName} {log.ParameterType} oznaczono jako przywrócone do {log.RevertTo}.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -200,6 +263,27 @@ namespace DcsShiftTracker.Controllers
             if (log == null) return NotFound();
             if (!CanAccess(log)) return Forbid();
 
+            // Porządkowanie łańcucha kontynuacji (relacja zwrotna nie ma kaskady w bazie)
+            var next = await _context.ShiftLogs.FirstOrDefaultAsync(s => s.PreviousLogId == log.Id);
+            if (next != null)
+            {
+                next.PreviousLogId = log.PreviousLogId;          // następnik przejmuje poprzednika
+            }
+            else if (log.PreviousLogId.HasValue)
+            {
+                // usuwany jest ostatni wpis łańcucha - poprzedni wpis znów staje się aktywny
+                var prev = await _context.ShiftLogs.FindAsync(log.PreviousLogId.Value);
+                if (prev != null)
+                {
+                    prev.IsSuperseded = false;
+                    if (log.IsReverted)
+                    {
+                        prev.IsReverted = true;
+                        prev.RevertedAt = log.RevertedAt;
+                    }
+                }
+            }
+
             _context.ShiftLogs.Remove(log);
             await _context.SaveChangesAsync();
             TempData["Success"] = "Wpis został usunięty.";
@@ -215,11 +299,11 @@ namespace DcsShiftTracker.Controllers
 
             var logs = await _context.ShiftLogs.Include(s => s.Area)
                 .Where(s => s.UserId == uid &&
-                           (s.CreatedAt >= shiftStart || (s.RequiresRevert && !s.IsReverted)))
+                           (s.CreatedAt >= shiftStart || (s.RequiresRevert && !s.IsReverted && !s.IsSuperseded)))
                 .OrderBy(s => s.CreatedAt)
                 .ToListAsync();
 
-            var pending = logs.Where(s => s.RequiresRevert && !s.IsReverted).ToList();
+            var pending = logs.Where(s => s.IsPending).ToList();
             var reverted = logs.Where(s => s.IsReverted && s.CreatedAt >= shiftStart).ToList();
             var permanent = logs.Where(s => !s.RequiresRevert && s.CreatedAt >= shiftStart).ToList();
 
@@ -228,7 +312,7 @@ namespace DcsShiftTracker.Controllers
             sb.AppendLine();
             sb.AppendLine($"DO PRZYWROCENIA ({pending.Count}):");
             foreach (var p in pending)
-                sb.AppendLine($"- {p.TagName} {p.ParameterType}: {p.OldValue} -> {p.NewValue} {p.Unit} (wrocic do {p.OldValue}) [{p.CreatedAt:HH:mm}]");
+                sb.AppendLine($"- {p.TagName} {p.ParameterType}: {p.RevertTo} -> {p.NewValue} {p.Unit} (wrocic do {p.RevertTo}) [{p.CreatedAt:HH:mm}]");
             if (pending.Count == 0) sb.AppendLine("- brak");
             sb.AppendLine();
             sb.AppendLine($"ZMIANY TRWALE ({permanent.Count}):");
@@ -238,7 +322,7 @@ namespace DcsShiftTracker.Controllers
             sb.AppendLine();
             sb.AppendLine($"PRZYWROCONE W TRAKCIE ZMIANY ({reverted.Count}):");
             foreach (var p in reverted)
-                sb.AppendLine($"- {p.TagName} {p.ParameterType}: wrocono do {p.OldValue} [{p.RevertedAt:HH:mm}]");
+                sb.AppendLine($"- {p.TagName} {p.ParameterType}: wrocono do {p.RevertTo} [{p.RevertedAt:HH:mm}]");
             if (reverted.Count == 0) sb.AppendLine("- brak");
 
             var vm = new HandoverViewModel

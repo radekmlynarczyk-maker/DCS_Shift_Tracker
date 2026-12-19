@@ -64,7 +64,7 @@ namespace DcsShiftTracker.Controllers
             switch (filter.Status)
             {
                 case "pending":   // tymczasowe, jeszcze nieprzywrócone
-                    query = query.Where(s => s.RequiresRevert && !s.IsReverted);
+                    query = query.Where(s => s.RequiresRevert && !s.IsReverted && !s.IsSuperseded);
                     break;
                 case "reverted":  // przywrócone
                     query = query.Where(s => s.IsReverted);

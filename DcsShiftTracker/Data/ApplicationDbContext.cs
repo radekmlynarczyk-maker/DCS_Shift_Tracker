@@ -32,6 +32,14 @@ namespace DcsShiftTracker.Data
                 .HasForeignKey(s => s.AreaId)
                 .OnDelete(DeleteBehavior.SetNull);
 
+            // Kontynuacja wpisu: relacja wpisu do samego siebie. SQL Server nie pozwala
+            // na kaskadę ani SET NULL w relacji zwrotnej, więc łańcuch porządkuje kontroler.
+            builder.Entity<ShiftLog>()
+                .HasOne(s => s.PreviousLog)
+                .WithMany()
+                .HasForeignKey(s => s.PreviousLogId)
+                .OnDelete(DeleteBehavior.NoAction);
+
             // Indeksy przyspieszające filtrowanie wpisów
             builder.Entity<ShiftLog>().HasIndex(s => s.TagName);
             builder.Entity<ShiftLog>().HasIndex(s => new { s.UserId, s.CreatedAt });

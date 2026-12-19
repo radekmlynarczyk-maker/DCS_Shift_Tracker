@@ -58,6 +58,29 @@ namespace DcsShiftTracker.Models
         [DisplayFormat(DataFormatString = "{0:dd.MM.yyyy HH:mm}")]
         public DateTime? RevertedAt { get; set; }
 
+        // --- Kontynuacja wpisu (kolejna zmiana tego samego parametru) ---
+
+        [Display(Name = "Kontynuacja wpisu:")]
+        public int? PreviousLogId { get; set; }
+
+        [ForeignKey("PreviousLogId")]
+        public virtual ShiftLog PreviousLog { get; set; }
+
+        [Display(Name = "Wartość bazowa:")]
+        [MaxLength(20)]
+        public string BaseValue { get; set; }   // wartość sprzed pierwszej zmiany w łańcuchu
+
+        [Display(Name = "Zastąpiony kolejną zmianą:")]
+        public bool IsSuperseded { get; set; }
+
+        /// <summary>Wartość, do której trzeba wrócić (początek łańcucha kontynuacji).</summary>
+        [NotMapped]
+        public string RevertTo => string.IsNullOrEmpty(BaseValue) ? OldValue : BaseValue;
+
+        /// <summary>Wpis wymaga jeszcze przywrócenia (i nie został zastąpiony kontynuacją).</summary>
+        [NotMapped]
+        public bool IsPending => RequiresRevert && !IsReverted && !IsSuperseded;
+
         [Display(Name = "Zmiana:")]
         [MaxLength(15)]
         public string ShiftType { get; set; }

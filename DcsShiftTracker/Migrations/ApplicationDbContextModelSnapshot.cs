@@ -127,10 +127,17 @@ namespace DcsShiftTracker.Migrations
                     b.Property<int?>("AreaId")
                         .HasColumnType("int");
 
+                    b.Property<string>("BaseValue")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<bool>("IsReverted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsSuperseded")
                         .HasColumnType("bit");
 
                     b.Property<string>("NewValue")
@@ -151,6 +158,9 @@ namespace DcsShiftTracker.Migrations
                         .IsRequired()
                         .HasMaxLength(15)
                         .HasColumnType("nvarchar(15)");
+
+                    b.Property<int?>("PreviousLogId")
+                        .HasColumnType("int");
 
                     b.Property<bool>("RequiresRevert")
                         .HasColumnType("bit");
@@ -177,6 +187,8 @@ namespace DcsShiftTracker.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("AreaId");
+
+                    b.HasIndex("PreviousLogId");
 
                     b.HasIndex("TagName");
 
@@ -325,12 +337,19 @@ namespace DcsShiftTracker.Migrations
                         .HasForeignKey("AreaId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("DcsShiftTracker.Models.ShiftLog", "PreviousLog")
+                        .WithMany()
+                        .HasForeignKey("PreviousLogId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("DcsShiftTracker.Models.AppUser", "User")
                         .WithMany("ShiftLogs")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Area");
+
+                    b.Navigation("PreviousLog");
 
                     b.Navigation("User");
                 });

@@ -18,7 +18,8 @@
         {
             <li class="list-group-item">
                 <span class="font-monospace fw-bold">@p.TagName</span> <span class="badge bg-secondary">@p.ParameterType</span><br />
-                <small>@p.OldValue → <strong>@p.NewValue</strong> @p.Unit &middot; wrócić do <strong>@p.OldValue</strong> &middot; @p.CreatedAt.ToString("dd.MM HH:mm")</small>
+                <small>@p.RevertTo → <strong>@p.NewValue</strong> @p.Unit &middot; wrócić do <strong>@p.RevertTo</strong> &middot; @p.CreatedAt.ToString("dd.MM HH:mm")</small>
+                @if (p.PreviousLogId.HasValue || !string.IsNullOrEmpty(p.BaseValue)) { <span class="badge bg-info-subtle text-info-emphasis border ms-1">kontynuacja</span> }
                 @if (!string.IsNullOrEmpty(p.Note)) { <br /><small class="text-secondary">@p.Note</small> }
             </li>
         }
@@ -42,7 +43,7 @@
     <ul class="list-group list-group-flush">
         @foreach (var p in Model.RevertedThisShift)
         {
-            <li class="list-group-item"><span class="font-monospace fw-bold">@p.TagName</span> @p.ParameterType: wrócono do @p.OldValue <small class="text-secondary">@p.RevertedAt?.ToString("HH:mm")</small></li>
+            <li class="list-group-item"><span class="font-monospace fw-bold">@p.TagName</span> @p.ParameterType: wrócono do @p.RevertTo <small class="text-secondary">@p.RevertedAt?.ToString("HH:mm")</small></li>
         }
         @if (!Model.RevertedThisShift.Any()) { <li class="list-group-item text-secondary">brak</li> }
     </ul>

@@ -10,6 +10,9 @@ namespace DcsShiftTracker.Models.ViewModels
     {
         public int Id { get; set; }
 
+        /// <summary>Id wpisu, którego kontynuacją jest nowy wpis (opcjonalne).</summary>
+        public int? PreviousLogId { get; set; }
+
         [Required(ErrorMessage = "Proszę podać tag DCS.")]
         [Display(Name = "Tag DCS")]
         [MaxLength(30, ErrorMessage = "Tag może mieć maksymalnie 30 znaków.")]
