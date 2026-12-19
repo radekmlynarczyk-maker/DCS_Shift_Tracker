@@ -30,13 +30,10 @@ Projekt na przedmiot **Programowanie aplikacji internetowych**
 ## Uruchomienie (Visual Studio 2022)
 
 1. Sklonuj repozytorium i otwórz `DcsShiftTracker.sln`.
-2. W Konsoli menedżera pakietów utwórz bazę:
-   ```
-   Add-Migration InitialDcsDatabase
-   Update-Database
-   ```
-   Baza `DcsShiftTrackerDb` powstaje w `(localdb)\mssqllocaldb`.
-3. Uruchom projekt (F5). Dane początkowe (role, konta testowe, obszary) dodaje seeder.
+2. Uruchom projekt (F5). Przy starcie aplikacja stosuje migracje z folderu `Migrations`
+   i tworzy bazę `DcsShiftTrackerDb` w `(localdb)\mssqllocaldb`, a seeder dodaje
+   dane początkowe (role, konta testowe, obszary). Bazę można też utworzyć ręcznie
+   w Konsoli menedżera pakietów poleceniem `Update-Database`.
 
 Konta testowe (tylko do prac nad aplikacją): `admin / Admin123!`,
 `operator1 / Operator123!`, `operator2 / Operator123!`.
