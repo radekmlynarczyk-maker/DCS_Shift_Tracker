@@ -112,6 +112,14 @@ namespace DcsShiftTracker.Controllers
                 .ThenByDescending(g => g.Latest.CreatedAt)
                 .ToList();
 
+            // Zmiany z zatwierdzonym raportem - ich wpisy są zablokowane do edycji i usuwania
+            var oldest = items.Count > 0 ? ShiftHelper.GetShiftStart(items.Min(s => s.CreatedAt)) : shiftStart;
+            ViewData["LockedShifts"] = (await _context.HandoverReports.AsNoTracking()
+                    .Where(r => r.UserId == uid && r.Status == ReportStatus.Approved && r.ShiftStart >= oldest)
+                    .Select(r => r.ShiftStart)
+                    .ToListAsync())
+                .ToHashSet();
+
             var vm = new ShiftBoardViewModel
             {
                 Filter = filter,
@@ -203,6 +211,7 @@ namespace DcsShiftTracker.Controllers
             var log = await _context.ShiftLogs.FindAsync(id);
             if (log == null) return NotFound();
             if (!CanAccess(log)) return Forbid();
+            if (await IsLockedAsync(log)) return LockedResult();
 
             ViewBag.Areas = await GetAreasAsync(log.AreaId);
             return View(new ShiftLogInputModel
@@ -222,6 +231,7 @@ namespace DcsShiftTracker.Controllers
             var log = await _context.ShiftLogs.FindAsync(id);
             if (log == null) return NotFound();
             if (!CanAccess(log)) return Forbid();
+            if (await IsLockedAsync(log)) return LockedResult();
 
             ValidateValues(input);
 
@@ -276,6 +286,7 @@ namespace DcsShiftTracker.Controllers
             var log = await _context.ShiftLogs.Include(s => s.Area).FirstOrDefaultAsync(s => s.Id == id);
             if (log == null) return NotFound();
             if (!CanAccess(log)) return Forbid();
+            if (await IsLockedAsync(log)) return LockedResult();
             return View(log);
         }
 
@@ -287,6 +298,7 @@ namespace DcsShiftTracker.Controllers
             var log = await _context.ShiftLogs.FindAsync(id);
             if (log == null) return NotFound();
             if (!CanAccess(log)) return Forbid();
+            if (await IsLockedAsync(log)) return LockedResult();
 
             // Porządkowanie łańcucha kontynuacji (relacja zwrotna nie ma kaskady w bazie)
             var next = await _context.ShiftLogs.FirstOrDefaultAsync(s => s.PreviousLogId == log.Id);
@@ -318,8 +330,81 @@ namespace DcsShiftTracker.Controllers
         // GET: /ShiftLog/Handover  - raport zdania zmiany
         public async Task<IActionResult> Handover()
         {
+            var vm = await BuildHandoverAsync(CurrentUserId, DateTime.Now);
+            vm.Report = await _context.HandoverReports.AsNoTracking()
+                .Include(r => r.Reviewer)
+                .FirstOrDefaultAsync(r => r.UserId == CurrentUserId && r.ShiftStart == vm.ShiftStart);
+            return View(vm);
+        }
+
+        // POST: /ShiftLog/SubmitHandover  - wysłanie raportu zdania zmiany do zatwierdzenia
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SubmitHandover(string operatorNote)
+        {
+            if (operatorNote?.Length > 500)
+            {
+                TempData["Error"] = "Uwagi mogą mieć maksymalnie 500 znaków.";
+                return RedirectToAction(nameof(Handover));
+            }
+
             var uid = CurrentUserId;
             var now = DateTime.Now;
+
+            // Treść budowana na serwerze z aktualnych wpisów - nie z danych przesłanych przez przeglądarkę
+            var summary = await BuildHandoverAsync(uid, now);
+            var report = await _context.HandoverReports
+                .FirstOrDefaultAsync(r => r.UserId == uid && r.ShiftStart == summary.ShiftStart);
+
+            if (report?.Status == ReportStatus.Approved)
+            {
+                TempData["Error"] = "Raport tej zmiany został już zatwierdzony.";
+                return RedirectToAction(nameof(Handover));
+            }
+
+            var resent = report != null;
+            if (report == null)
+            {
+                report = new HandoverReport { UserId = uid, ShiftStart = summary.ShiftStart };
+                _context.HandoverReports.Add(report);
+            }
+
+            report.ShiftType = summary.ShiftName;
+            report.SubmittedAt = now;
+            report.SummaryText = summary.SummaryText;
+            report.PendingCount = summary.PendingReverts.Count();
+            report.PermanentCount = summary.PermanentChanges.Count();
+            report.RevertedCount = summary.RevertedThisShift.Count();
+            report.OperatorNote = string.IsNullOrWhiteSpace(operatorNote) ? null : operatorNote.Trim();
+            report.Status = ReportStatus.Submitted;
+            report.ReviewerId = null;                 // nowa wersja czeka na ponowną decyzję
+            report.ReviewedAt = null;
+            report.ReviewComment = null;
+
+            await _context.SaveChangesAsync();
+            TempData["Success"] = resent
+                ? "Zaktualizowany raport wysłano ponownie do zatwierdzenia."
+                : "Raport zdania zmiany wysłano do zatwierdzenia.";
+            return RedirectToAction(nameof(Handover));
+        }
+
+        // Wpisy zmiany, której raport został zatwierdzony, nie mogą być edytowane ani usuwane
+        private Task<bool> IsLockedAsync(ShiftLog log)
+        {
+            var shiftStart = ShiftHelper.GetShiftStart(log.CreatedAt);
+            return _context.HandoverReports.AnyAsync(r =>
+                r.UserId == log.UserId && r.ShiftStart == shiftStart && r.Status == ReportStatus.Approved);
+        }
+
+        private IActionResult LockedResult()
+        {
+            TempData["Error"] = "Raport tej zmiany został zatwierdzony - wpisu nie można już edytować ani usunąć.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        // Podsumowanie zdania zmiany (do wyświetlenia i do zapisania w raporcie)
+        private async Task<HandoverViewModel> BuildHandoverAsync(string uid, DateTime now)
+        {
             var shiftStart = ShiftHelper.GetShiftStart(now);
 
             var logs = await _context.ShiftLogs.Include(s => s.Area)
@@ -350,7 +435,7 @@ namespace DcsShiftTracker.Controllers
                 sb.AppendLine($"- {p.TagName} {p.ParameterType}: wrocono do {p.RevertTo} [{p.RevertedAt:HH:mm}]");
             if (reverted.Count == 0) sb.AppendLine("- brak");
 
-            var vm = new HandoverViewModel
+            return new HandoverViewModel
             {
                 ShiftName = ShiftHelper.GetShiftName(now),
                 OperatorName = User.Identity.Name,
@@ -362,7 +447,6 @@ namespace DcsShiftTracker.Controllers
                 PermanentChanges = permanent,
                 SummaryText = sb.ToString()
             };
-            return View(vm);
         }
     }
 }

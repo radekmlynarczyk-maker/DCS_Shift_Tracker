@@ -5,6 +5,8 @@
     var carried = Model.CreatedAt < shiftStart && pending;
     var border = pending ? "border-danger" : Model.IsSuperseded ? "border-info" : Model.IsReverted ? "border-secondary" : "border-success";
     var canContinue = !Model.IsSuperseded && !Model.IsReverted;
+    var locked = ViewData["LockedShifts"] is HashSet<DateTime> lockedShifts &&
+                 lockedShifts.Contains(ShiftHelper.GetShiftStart(Model.CreatedAt));
 }
 <div class="card shadow-sm border-start border-4 @border">
     <div class="card-body p-3">
@@ -67,8 +69,17 @@
                         <i class="bi bi-arrow-return-right"></i> Kontynuuj
                     </button>
                 }
-                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-secondary" aria-label="Edytuj" title="Edytuj"><i class="bi bi-pencil"></i></a>
-                <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-secondary" aria-label="Usuń" title="Usuń"><i class="bi bi-trash"></i></a>
+                @if (locked)
+                {
+                    <span class="badge bg-success-subtle text-success-emphasis border" title="Raport tej zmiany zatwierdzony - edycja zablokowana">
+                        <i class="bi bi-lock" aria-hidden="true"></i> zatwierdzone
+                    </span>
+                }
+                else
+                {
+                    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-secondary" aria-label="Edytuj" title="Edytuj"><i class="bi bi-pencil"></i></a>
+                    <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-secondary" aria-label="Usuń" title="Usuń"><i class="bi bi-trash"></i></a>
+                }
             </div>
         </div>
     </div>

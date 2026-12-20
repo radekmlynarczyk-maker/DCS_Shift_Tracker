@@ -12,5 +12,8 @@ namespace DcsShiftTracker.Models.ViewModels
         public IEnumerable<ShiftLog> RevertedThisShift { get; set; }
         public IEnumerable<ShiftLog> PermanentChanges { get; set; }
         public string SummaryText { get; set; }
+
+        /// <summary>Raport tej zmiany wysłany do zatwierdzenia (null - jeszcze nie wysłano).</summary>
+        public HandoverReport Report { get; set; }
     }
 }

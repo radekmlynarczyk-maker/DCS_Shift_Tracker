@@ -49,6 +49,45 @@
     </ul>
 </div>
 
+<div class="card mb-3 no-print @(Model.Report == null ? "border-primary" : Model.Report.Status == ReportStatus.Returned ? "border-danger" : Model.Report.Status == ReportStatus.Approved ? "border-success" : "border-warning")">
+    <div class="card-header fw-bold d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-send-check" aria-hidden="true"></i> Zatwierdzenie raportu</span>
+        @if (Model.Report != null) { <span class="badge @Model.Report.Status.BadgeClass()">@Model.Report.Status.ToLabel()</span> }
+    </div>
+    <div class="card-body">
+        @if (Model.Report?.Status == ReportStatus.Approved)
+        {
+            <p class="mb-0 small">Zatwierdził <strong>@(Model.Report.Reviewer?.FullName ?? "—")</strong> &middot; @Model.Report.ReviewedAt?.ToString("dd.MM.yyyy HH:mm").
+                Wpisy tej zmiany są zablokowane do edycji.</p>
+            @if (!string.IsNullOrEmpty(Model.Report.ReviewComment)) { <p class="small text-secondary mt-1 mb-0">Komentarz: @Model.Report.ReviewComment</p> }
+        }
+        else
+        {
+            @if (Model.Report?.Status == ReportStatus.Returned)
+            {
+                <div class="alert alert-danger small">
+                    <strong>Raport odesłany do poprawy</strong> przez @(Model.Report.Reviewer?.FullName ?? "przełożonego"):
+                    @Model.Report.ReviewComment
+                </div>
+            }
+            else if (Model.Report?.Status == ReportStatus.Submitted)
+            {
+                <p class="small text-secondary">Wysłano @Model.Report.SubmittedAt.ToString("dd.MM.yyyy HH:mm") - raport czeka na zatwierdzenie.
+                    Możesz wysłać go ponownie, jeśli coś się zmieniło.</p>
+            }
+            <form asp-action="SubmitHandover" method="post">
+                <label for="operatorNote" class="form-label small text-secondary">Uwagi dla przełożonego (opcjonalnie)</label>
+                <textarea id="operatorNote" name="operatorNote" class="form-control mb-2" rows="2" maxlength="500">@Model.Report?.OperatorNote</textarea>
+                <button type="submit" class="btn btn-primary w-100 fw-bold">
+                    <i class="bi bi-send" aria-hidden="true"></i>
+                    @(Model.Report == null ? "Wyślij do zatwierdzenia" : Model.Report.Status == ReportStatus.Returned ? "Wyślij poprawiony raport" : "Wyślij ponownie")
+                </button>
+            </form>
+        }
+        <div class="mt-2 text-end"><a asp-controller="Reports" asp-action="Index" asp-route-mine="true" class="small link-info">Moje raporty</a></div>
+    </div>
+</div>
+
 <div class="card no-print">
     <div class="card-body">
         <label class="form-label small text-secondary">Tekst do skopiowania (komunikator / dziennik zmian):</label>

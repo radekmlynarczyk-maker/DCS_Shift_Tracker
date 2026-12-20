@@ -26,7 +26,7 @@ namespace DcsShiftTracker.Data
             // 2. Użytkownicy testowi
             var admin = await EnsureUser(userManager, "admin", "Mistrz Zmiany", "KONSOLA-00", "Admin123!", "Admin");
             var op1 = await EnsureUser(userManager, "operator1", "Sterowniczy A", "KONSOLA-01", "Operator123!", "Operator");
-            await EnsureUser(userManager, "operator2", "Sterowniczy B", "KONSOLA-02", "Operator123!", "Operator");
+            var op2 = await EnsureUser(userManager, "operator2", "Sterowniczy B", "KONSOLA-02", "Operator123!", "Operator");
             await EnsureUser(userManager, "technolog1", "Technolog procesu", null, "Technolog123!", "Technolog");
 
             // 3. Słownik obszarów
@@ -66,6 +66,36 @@ namespace DcsShiftTracker.Data
                         RequiresRevert = true, IsReverted = false, CreatedAt = now.AddMinutes(-30),
                         ShiftType = ShiftHelper.GetShiftName(now.AddMinutes(-30)), AreaId = areaA.Id, UserId = op1.Id,
                         Note = "Praca reczna"
+                    });
+                await context.SaveChangesAsync();
+            }
+
+            // 5. Przykładowe raporty zdania zmiany (archiwum): wczorajsza zmiana dzienna zatwierdzona,
+            //    nocna czeka na zatwierdzenie
+            if (!await context.HandoverReports.AnyAsync() && op1 != null && op2 != null && admin != null)
+            {
+                var yesterdayDay = DateTime.Today.AddDays(-1).AddHours(6);
+                var yesterdayNight = DateTime.Today.AddDays(-1).AddHours(18);
+                context.HandoverReports.AddRange(
+                    new HandoverReport
+                    {
+                        UserId = op1.Id, ShiftType = ShiftHelper.Day, ShiftStart = yesterdayDay,
+                        SubmittedAt = yesterdayDay.AddHours(11.75),
+                        SummaryText = "ZDANIE ZMIANY - Dzienna - operator1\n\nDO PRZYWROCENIA (0):\n- brak\n\n" +
+                                      "ZMIANY TRWALE (1):\n- TIC045 SP: 120 -> 118 °C\n\nPRZYWROCONE W TRAKCIE ZMIANY (1):\n- FIC102 SP: wrocono do 45",
+                        PendingCount = 0, PermanentCount = 1, RevertedCount = 1,
+                        Status = ReportStatus.Approved, ReviewerId = admin.Id,
+                        ReviewedAt = yesterdayDay.AddHours(12.25), ReviewComment = "Bez uwag."
+                    },
+                    new HandoverReport
+                    {
+                        UserId = op2.Id, ShiftType = ShiftHelper.Night, ShiftStart = yesterdayNight,
+                        SubmittedAt = yesterdayNight.AddHours(11.8),
+                        SummaryText = "ZDANIE ZMIANY - Nocna - operator2\n\nDO PRZYWROCENIA (1):\n- PIC008 MODE: AUTO -> MAN (wrocic do AUTO)\n\n" +
+                                      "ZMIANY TRWALE (0):\n- brak\n\nPRZYWROCONE W TRAKCIE ZMIANY (0):\n- brak",
+                        PendingCount = 1, PermanentCount = 0, RevertedCount = 0,
+                        OperatorNote = "Regulator PIC008 zostawiony w MAN - praca serwisu.",
+                        Status = ReportStatus.Submitted
                     });
                 await context.SaveChangesAsync();
             }

@@ -30,7 +30,10 @@ Projekt na przedmiot **Programowanie aplikacji internetowych**
   zawsze wraca do wartości sprzed pierwszej zmiany w łańcuchu
 - dwa tryby widoku: każdy wpis osobno albo rozwijane grupy zmian jednego parametru
 - szybki wybór jednostki (%, °C, m³, m³/h, t/h, nm³, kPa) i klawiatura numeryczna na telefonie
-- zdanie zmiany (zestawienie do przekazania następnej zmianie)
+- zdanie zmiany (zestawienie do przekazania następnej zmianie) wysyłane do zatwierdzenia;
+  administrator zatwierdza raport albo odsyła go do poprawy z komentarzem, a po zatwierdzeniu
+  wpisy tej zmiany są zablokowane do edycji
+- archiwum raportów (kopia z chwili wysłania) z filtrami - podgląd pracy innych zmian
 - zmiany robocze 12-godzinne: dzienna 06:00–18:00, nocna 18:00–06:00
 - panel administratora: historia wszystkich wpisów z filtrami, użytkownicy, obszary procesowe
 - konta: hasło tymczasowe losowane przy zakładaniu konta (pokazywane administratorowi jeden raz),

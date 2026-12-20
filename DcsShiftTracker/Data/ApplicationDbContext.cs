@@ -13,6 +13,7 @@ namespace DcsShiftTracker.Data
 
         public DbSet<ShiftLog> ShiftLogs { get; set; }
         public DbSet<ProcessArea> ProcessAreas { get; set; }
+        public DbSet<HandoverReport> HandoverReports { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -39,6 +40,32 @@ namespace DcsShiftTracker.Data
                 .WithMany()
                 .HasForeignKey(s => s.PreviousLogId)
                 .OnDelete(DeleteBehavior.NoAction);
+
+            // Raporty zdania zmiany: dwa powiązania z kontami (autor i sprawdzający) - bez kaskad,
+            // usunięcie konta nie może skasować zatwierdzonych dokumentów
+            builder.Entity<HandoverReport>()
+                .HasOne(r => r.User)
+                .WithMany()
+                .HasForeignKey(r => r.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<HandoverReport>()
+                .HasOne(r => r.Reviewer)
+                .WithMany()
+                .HasForeignKey(r => r.ReviewerId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<HandoverReport>()
+                .Property(r => r.Status)
+                .HasConversion<string>()            // w bazie czytelny tekst: Submitted / Approved / Returned
+                .HasMaxLength(15);
+
+            builder.Entity<HandoverReport>()
+                .HasIndex(r => new { r.UserId, r.ShiftStart })
+                .IsUnique();                         // jeden raport na operatora i zmianę
+
+            builder.Entity<HandoverReport>().HasIndex(r => r.Status);
+            builder.Entity<HandoverReport>().HasIndex(r => r.ShiftStart);
 
             // Indeksy przyspieszające filtrowanie wpisów
             builder.Entity<ShiftLog>().HasIndex(s => s.TagName);

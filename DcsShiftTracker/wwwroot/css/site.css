@@ -132,3 +132,21 @@ details.log-group.border-danger {
         height: 260px;
     }
 }
+
+/* Raporty zdania zmiany */
+.report-card {
+    color: inherit;
+    transition: border-color .15s ease;
+}
+
+.report-card:hover,
+.report-card:focus-visible {
+    border-color: var(--bs-info);
+}
+
+.report-text {
+    white-space: pre-wrap;
+    font-size: .85rem;
+    color: var(--bs-body-color);
+}
+
