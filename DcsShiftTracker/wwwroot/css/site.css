@@ -121,3 +121,14 @@ details.log-group.border-danger {
     border-left: 4px solid var(--bs-danger);
 }
 
+/* Trend punktu pomiarowego */
+.trend-canvas-wrap {
+    position: relative;
+    height: 340px;
+}
+
+@media (max-width: 576px) {
+    .trend-canvas-wrap {
+        height: 260px;
+    }
+}

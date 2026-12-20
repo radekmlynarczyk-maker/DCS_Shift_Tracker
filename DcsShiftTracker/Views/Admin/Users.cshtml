@@ -22,7 +22,7 @@
                         </div>
                         @foreach (var role in u.Roles.Split(", ", StringSplitOptions.RemoveEmptyEntries))
                         {
-                            <span class="badge @(role == "Admin" ? "bg-warning text-dark" : "bg-info text-dark") ms-1">@role</span>
+                            <span class="badge @(role == "Admin" ? "bg-warning text-dark" : role == "Technolog" ? "bg-success" : "bg-info text-dark") ms-1">@role</span>
                         }
                     </div>
                     <div class="d-flex justify-content-between small mt-2 pt-2 border-top">

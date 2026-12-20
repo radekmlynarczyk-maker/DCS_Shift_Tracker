@@ -10,7 +10,12 @@ namespace DcsShiftTracker.Controllers
         public IActionResult Index()
         {
             if (User.Identity?.IsAuthenticated == true)
+            {
+                // Technolog (bez roli operatora/administratora) zaczyna od trendów
+                if (User.IsInRole("Technolog") && !User.IsInRole("Operator") && !User.IsInRole("Admin"))
+                    return RedirectToAction("Index", "Trend");
                 return RedirectToAction("Index", "ShiftLog");
+            }
 
             return RedirectToAction("Login", "Account");
         }

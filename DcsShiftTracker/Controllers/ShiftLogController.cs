@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DcsShiftTracker.Controllers
 {
-    [Authorize] // dostęp wyłącznie po zalogowaniu
+    [Authorize(Roles = "Operator,Admin")] // wpisy prowadzą operatorzy (technolog ma tylko podgląd historii i trendów)
     public class ShiftLogController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -26,6 +26,30 @@ namespace DcsShiftTracker.Controllers
 
         // Operator ma dostęp tylko do własnych wpisów, Admin do wszystkich (ochrona przed IDOR)
         private bool CanAccess(ShiftLog log) => log.UserId == CurrentUserId || User.IsInRole("Admin");
+
+        // Wspólne reguły wartości dla dodawania i edycji: MODE z listy trybów, parametry liczbowe jako liczby
+        private void ValidateValues(ShiftLogInputModel input)
+        {
+            if (!ParameterTypes.All.Contains(input.ParameterType))
+            {
+                ModelState.AddModelError(nameof(input.ParameterType), "Niedozwolony rodzaj parametru.");
+                return;
+            }
+
+            var oldError = ParameterTypes.NormalizeValue(input.ParameterType, input.OldValue, out var oldValue);
+            var newError = ParameterTypes.NormalizeValue(input.ParameterType, input.NewValue, out var newValue);
+            if (oldError != null) ModelState.AddModelError(nameof(input.OldValue), "Wartość PRZED: " + oldError);
+            if (newError != null) ModelState.AddModelError(nameof(input.NewValue), "Wartość PO: " + newError);
+            if (oldError != null || newError != null) return;
+
+            if (oldValue == newValue)
+                ModelState.AddModelError(nameof(input.NewValue), "Nowa wartość jest taka sama jak wartość przed zmianą.");
+
+            input.OldValue = oldValue;
+            input.NewValue = newValue;
+            if (ParameterTypes.IsMode(input.ParameterType))
+                input.Unit = null;                      // tryb pracy nie ma jednostki
+        }
 
         private async Task<IEnumerable<SelectListItem>> GetAreasAsync(int? selected = null)
         {
@@ -108,8 +132,6 @@ namespace DcsShiftTracker.Controllers
         [ValidateAntiForgeryToken] // ochrona CSRF
         public async Task<IActionResult> Create(ShiftLogInputModel input)
         {
-            if (!ParameterTypes.All.Contains(input.ParameterType))
-                ModelState.AddModelError(nameof(input.ParameterType), "Niedozwolony rodzaj parametru.");
 
             if (input.AreaId.HasValue && !await _context.ProcessAreas.AnyAsync(a => a.Id == input.AreaId))
                 ModelState.AddModelError(nameof(input.AreaId), "Wybrany obszar nie istnieje.");
@@ -125,7 +147,11 @@ namespace DcsShiftTracker.Controllers
                     ModelState.AddModelError(nameof(input.PreviousLogId), "Ten wpis ma już kontynuację - kontynuuj ostatni wpis w łańcuchu.");
                 else if (previous.IsReverted)
                     ModelState.AddModelError(nameof(input.PreviousLogId), "Parametr został już przywrócony - dodaj nowy wpis.");
+                else
+                    input.ParameterType = previous.ParameterType;   // kontynuacja dotyczy tego samego parametru
             }
+
+            ValidateValues(input);
 
             if (!ModelState.IsValid)
             {
@@ -197,8 +223,7 @@ namespace DcsShiftTracker.Controllers
             if (log == null) return NotFound();
             if (!CanAccess(log)) return Forbid();
 
-            if (!ParameterTypes.All.Contains(input.ParameterType))
-                ModelState.AddModelError(nameof(input.ParameterType), "Niedozwolony rodzaj parametru.");
+            ValidateValues(input);
 
             if (!ModelState.IsValid)
             {

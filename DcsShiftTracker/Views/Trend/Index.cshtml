@@ -1,0 +1,183 @@
+@model TrendViewModel
+@{
+    ViewData["Title"] = "Trendy";
+    var unit = string.IsNullOrEmpty(Model.Result.Unit) ? "" : " " + Model.Result.Unit;
+    var ranges = new[] { ("12h", "12 h"), ("24h", "24 h"), ("7d", "7 dni"), ("30d", "30 dni"), ("90d", "90 dni"), ("custom", "Własny") };
+    var hasLimits = Model.Low.HasValue || Model.High.HasValue;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h5 class="mb-0 fw-bold"><i class="bi bi-graph-up" aria-hidden="true"></i> Trend punktu pomiarowego</h5>
+        <small class="text-secondary">Przebieg wartości na podstawie zarejestrowanych zmian i przywróceń</small>
+    </div>
+</div>
+
+@if (!Model.Tags.Any())
+{
+    <div class="text-center text-secondary py-5">
+        <i class="bi bi-graph-up fs-1" aria-hidden="true"></i>
+        <p class="mt-2">Brak wpisów z wartościami liczbowymi (SP, OP, PV, HI_LIM, LO_LIM) - nie ma czego pokazać na trendzie.</p>
+    </div>
+}
+else
+{
+    <form asp-action="Index" method="get" class="card mb-3 no-print">
+        <div class="card-body">
+            <div class="row g-2 align-items-end">
+                <div class="col-7 col-md-3">
+                    <label for="trendTag" class="form-label small text-secondary">Punkt pomiarowy (tag)</label>
+                    <select id="trendTag" name="tag" class="form-select font-monospace" data-autosubmit>
+                        @foreach (var t in Model.Tags) { <option value="@t" selected="@(t == Model.Tag)">@t</option> }
+                    </select>
+                </div>
+                <div class="col-5 col-md-2">
+                    <label for="trendParam" class="form-label small text-secondary">Parametr</label>
+                    <select id="trendParam" name="param" class="form-select" data-autosubmit>
+                        @foreach (var p in Model.Params) { <option value="@p" selected="@(p == Model.Param)">@p</option> }
+                    </select>
+                </div>
+                <div class="col-12 col-md-7">
+                    <span class="form-label small text-secondary d-block mb-2">Okres</span>
+                    <div class="btn-group btn-group-sm flex-wrap" role="group" aria-label="Okres">
+                        @foreach (var (value, label) in ranges)
+                        {
+                            <input type="radio" class="btn-check" name="range" id="range_@value" value="@value"
+                                   checked="@(Model.Range == value)" data-autosubmit="@(value != "custom" ? "true" : null)" />
+                            <label class="btn btn-outline-info" for="range_@value">@label</label>
+                        }
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <label for="trendFrom" class="form-label small text-secondary">Od</label>
+                    <input id="trendFrom" name="from" type="datetime-local" class="form-control form-control-sm"
+                           value="@Model.From.ToString("yyyy-MM-ddTHH:mm")" />
+                </div>
+                <div class="col-6 col-md-3">
+                    <label for="trendTo" class="form-label small text-secondary">Do</label>
+                    <input id="trendTo" name="to" type="datetime-local" class="form-control form-control-sm"
+                           value="@Model.To.ToString("yyyy-MM-ddTHH:mm")" />
+                </div>
+                <div class="col-4 col-md-1">
+                    <label for="trendColor" class="form-label small text-secondary">Kolor</label>
+                    <input id="trendColor" name="color" type="color" class="form-control form-control-sm form-control-color w-100"
+                           value="@Model.Color" title="Kolor linii trendu" />
+                </div>
+                <div class="col-4 col-md-2">
+                    <label for="trendLow" class="form-label small text-secondary">Dolna granica</label>
+                    <input id="trendLow" name="low" type="text" inputmode="decimal" class="form-control form-control-sm"
+                           value="@F(Model.Low)" placeholder="brak" autocomplete="off" />
+                </div>
+                <div class="col-4 col-md-2">
+                    <label for="trendHigh" class="form-label small text-secondary">Górna granica</label>
+                    <input id="trendHigh" name="high" type="text" inputmode="decimal" class="form-control form-control-sm"
+                           value="@F(Model.High)" placeholder="brak" autocomplete="off" />
+                </div>
+                <div class="col-12 col-md-1 d-grid">
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-arrow-repeat" aria-hidden="true"></i> Pokaż</button>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <div class="row g-2 mb-3">
+        <div class="col-6 col-md">
+            <div class="stat-tile">
+                <div class="stat-label">Aktualna wartość</div>
+                <div class="stat-value text-info fs-4">@(Model.Result.Current.HasValue ? F(Model.Result.Current) + unit : "—")</div>
+            </div>
+        </div>
+        <div class="col-6 col-md">
+            <div class="stat-tile">
+                <div class="stat-label">Min / Max w okresie</div>
+                <div class="stat-value fs-4">@(Model.Result.Min.HasValue ? F(Model.Result.Min) + " / " + F(Model.Result.Max) : "—")</div>
+            </div>
+        </div>
+        <div class="col-6 col-md">
+            <div class="stat-tile">
+                <div class="stat-label">Zdarzenia w okresie</div>
+                <div class="stat-value fs-4">@Model.Result.Events.Count</div>
+            </div>
+        </div>
+        <div class="col-6 col-md">
+            <div class="stat-tile @(Model.OutOfBandCount > 0 ? "stat-danger" : "")">
+                <div class="stat-label">Poza widełkami</div>
+                <div class="stat-value fs-4" id="outOfBandCount">@(hasLimits ? Model.OutOfBandCount.ToString() : "—")</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-bold font-monospace">@Model.Tag <span class="badge bg-secondary">@Model.Param</span></span>
+                <small class="text-secondary">@Model.From.ToString("dd.MM.yyyy HH:mm") – @Model.To.ToString("dd.MM.yyyy HH:mm")</small>
+            </div>
+            @if (Model.Result.HasData)
+            {
+                <div class="trend-canvas-wrap">
+                    <canvas id="trendChart" role="img"
+                            aria-label="Wykres schodkowy wartości @Model.Tag @Model.Param w wybranym okresie"></canvas>
+                </div>
+            }
+            else
+            {
+                <p class="text-secondary text-center py-4 mb-0">Brak danych liczbowych dla tego punktu w wybranym okresie.</p>
+            }
+            @if (Model.Result.SkippedCount > 0)
+            {
+                <p class="small text-warning mt-2 mb-0"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                    Pominięto wpisy z wartością nieliczbową: @Model.Result.SkippedCount.</p>
+            }
+        </div>
+    </div>
+
+    @if (Model.Result.Events.Any())
+    {
+        <div class="card">
+            <div class="card-header fw-bold">Zdarzenia w okresie (@Model.Result.Events.Count)</div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">Czas</th>
+                            <th scope="col">Zdarzenie</th>
+                            <th scope="col">Zmiana</th>
+                            <th scope="col">Operator</th>
+                            <th scope="col">Notatka</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var e in Model.Result.Events.AsEnumerable().Reverse())
+                        {
+                            <tr data-trend-row data-value="@F(e.Value)" class="@(Model.IsOutOfBand(e.Value) ? "table-danger" : "")">
+                                <td class="text-nowrap">@e.Time.ToString("dd.MM.yyyy HH:mm")</td>
+                                <td>
+                                    @if (e.IsRevert) { <span class="badge bg-secondary">przywrócenie</span> }
+                                    else if (e.IsContinuation) { <span class="badge bg-info-subtle text-info-emphasis border">kontynuacja</span> }
+                                    else { <span class="badge bg-primary">zmiana</span> }
+                                </td>
+                                <td class="text-nowrap">@e.FromValue → <strong>@e.ToValue</strong>@unit</td>
+                                <td>@e.Operator</td>
+                                <td class="small text-secondary">@e.Note</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+
+    <script type="application/json" id="trendData">@Html.Raw(Model.ChartJson)</script>
+}
+
+@section Scripts {
+    <script src="~/lib/chartjs/chart.umd.min.js"></script>
+    <script src="~/js/trend.js" asp-append-version="true"></script>
+}
+
+@functions {
+    // Liczby bez zbędnych zer, z kropką dziesiętną (tak jak są zapisywane w bazie)
+    private static string F(double? value) =>
+        value.HasValue ? value.Value.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture) : "";
+}

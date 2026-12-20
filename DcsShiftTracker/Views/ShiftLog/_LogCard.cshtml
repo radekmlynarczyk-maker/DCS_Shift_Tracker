@@ -37,9 +37,11 @@
             <div class="d-flex gap-1 align-items-center flex-wrap justify-content-end">
                 @if (pending)
                 {
-                    <form asp-action="Revert" asp-route-id="@Model.Id" method="post" class="d-inline">
-                        <button type="submit" class="btn btn-sm btn-danger fw-bold">
-                            <i class="bi bi-arrow-counterclockwise"></i> Przywrócono (@Model.RevertTo)
+                    <form asp-action="Revert" asp-route-id="@Model.Id" method="post" class="d-inline revert-form"
+                          data-tag="@Model.TagName" data-param="@Model.ParameterType" data-current="@Model.NewValue"
+                          data-target="@Model.RevertTo" data-unit="@Model.Unit">
+                        <button type="submit" class="btn btn-sm btn-danger fw-bold" title="Przywróć parametr do wartości sprzed zmiany">
+                            <i class="bi bi-arrow-counterclockwise"></i> Przywróć (@Model.RevertTo)
                         </button>
                     </form>
                 }

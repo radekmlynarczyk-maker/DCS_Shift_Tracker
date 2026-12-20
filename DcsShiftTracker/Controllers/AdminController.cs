@@ -12,14 +12,15 @@ namespace DcsShiftTracker.Controllers
     /// <summary>
     /// Panel administratora (Mistrz Zmiany): historia wszystkich wpisów oraz konta operatorów.
     /// </summary>
-    [Authorize(Roles = "Admin")]
+    // Historia wpisów: administrator i technolog; zarządzanie kontami (akcje niżej) tylko administrator
+    [Authorize(Roles = "Admin,Technolog")]
     public class AdminController : Controller
     {
         // Maksymalna liczba wierszy historii na jednej stronie (ochrona przed bardzo dużymi zapytaniami)
         private const int HistoryLimit = 300;
 
         // Role, które administrator może nadać (whitelist po stronie serwera)
-        private static readonly string[] AllowedRoles = { "Operator", "Admin" };
+        private static readonly string[] AllowedRoles = { "Operator", "Technolog", "Admin" };
 
         private readonly ApplicationDbContext _context;
         private readonly UserManager<AppUser> _userManager;
@@ -96,6 +97,7 @@ namespace DcsShiftTracker.Controllers
 
         // GET: /Admin/Users  - lista kont z rolami i liczbą wpisów
         [HttpGet]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Users()
         {
             var users = await _userManager.Users
@@ -128,6 +130,7 @@ namespace DcsShiftTracker.Controllers
 
         // GET: /Admin/CreateUser
         [HttpGet]
+        [Authorize(Roles = "Admin")]
         public IActionResult CreateUser()
         {
             ViewBag.Roles = GetRoleItems("Operator");
@@ -137,6 +140,7 @@ namespace DcsShiftTracker.Controllers
         // POST: /Admin/CreateUser  - zakładanie konta operatora (rejestracja otwarta jest wyłączona)
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> CreateUser(RegisterViewModel model)
         {
             if (!AllowedRoles.Contains(model.Role))

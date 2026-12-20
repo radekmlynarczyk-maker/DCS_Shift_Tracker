@@ -109,8 +109,10 @@ else
                     <div class="mb-3">
                         <label asp-for="Input.TagName" class="form-label fw-bold"></label>
                         <input asp-for="Input.TagName" class="form-control form-control-lg font-monospace text-uppercase"
-                               placeholder="np. 10-FIC-102" list="recentTags" autocomplete="off" autocapitalize="characters" />
+                               placeholder="np. FIC102" list="recentTags" autocomplete="off" autocapitalize="characters"
+                               pattern="[A-Za-z0-9]+" title="Tylko litery i cyfry, bez spacji i myślników" data-tag-input />
                         <datalist id="recentTags"></datalist>
+                        <div class="form-text">Tylko litery i cyfry - spacje, myślniki i inne znaki są usuwane.</div>
                         <span asp-validation-for="Input.TagName" class="text-danger small"></span>
                     </div>
 
@@ -125,21 +127,27 @@ else
                         </div>
                     </div>
 
-                    <div class="row g-2 mb-3">
+                    <div class="row g-2 mb-3" data-value-fields>
                         <div class="col-6">
                             <label asp-for="Input.OldValue" class="form-label fw-bold"></label>
-                            <input asp-for="Input.OldValue" class="form-control form-control-lg" inputmode="decimal" placeholder="45.0" />
+                            <input asp-for="Input.OldValue" class="form-control form-control-lg" inputmode="decimal" placeholder="45.0" data-value-text />
+                            <select name="Input.OldValue" id="Input_OldValue_Mode" class="form-select form-select-lg d-none" disabled data-value-mode aria-label="Tryb przed zmianą">
+                                @foreach (var m in ParameterTypes.ModeValues) { <option value="@m">@m</option> }
+                            </select>
                             <span asp-validation-for="Input.OldValue" class="text-danger small"></span>
                         </div>
                         <div class="col-6">
                             <label asp-for="Input.NewValue" class="form-label fw-bold"></label>
-                            <input asp-for="Input.NewValue" class="form-control form-control-lg" inputmode="decimal" placeholder="52.0" />
+                            <input asp-for="Input.NewValue" class="form-control form-control-lg" inputmode="decimal" placeholder="52.0" data-value-text />
+                            <select name="Input.NewValue" id="Input_NewValue_Mode" class="form-select form-select-lg d-none" disabled data-value-mode aria-label="Tryb po zmianie">
+                                @foreach (var m in ParameterTypes.ModeValues) { <option value="@m">@m</option> }
+                            </select>
                             <span asp-validation-for="Input.NewValue" class="text-danger small"></span>
                         </div>
                     </div>
 
                     <div class="row g-2 mb-3">
-                        <div class="col-5">
+                        <div class="col-5" data-unit-field>
                             <label asp-for="Input.Unit" class="form-label"></label>
                             <input asp-for="Input.Unit" class="form-control mb-1" placeholder="Własna" maxlength="10" />
                             <div id="unitChips" class="d-flex flex-wrap gap-1">
@@ -172,6 +180,32 @@ else
                     <button type="submit" class="btn btn-primary btn-lg px-4">ZAPISZ WPIS</button>
                 </div>
             </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: potwierdzenie przywrócenia parametru -->
+<div class="modal fade" id="revertModal" tabindex="-1" aria-labelledby="revertModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="revertModalLabel"><i class="bi bi-arrow-counterclockwise"></i> Przywrócić parametr?</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zamknij"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2"><span class="font-monospace fw-bold" data-revert-tag></span> <span class="badge bg-secondary" data-revert-param></span></p>
+                <div class="d-flex align-items-center gap-3 fs-5 mb-3">
+                    <span class="text-secondary text-decoration-line-through" data-revert-current></span>
+                    <i class="bi bi-arrow-right text-info"></i>
+                    <span class="fw-bold text-success" data-revert-target></span>
+                </div>
+                <p class="small text-secondary mb-0">Potwierdź dopiero wtedy, gdy wartość została już przywrócona w systemie DCS.
+                    Wpis zostanie oznaczony jako przywrócony z bieżącą godziną.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Anuluj</button>
+                <button type="button" class="btn btn-danger fw-bold px-4" data-revert-confirm>Przywróć</button>
+            </div>
         </div>
     </div>
 </div>

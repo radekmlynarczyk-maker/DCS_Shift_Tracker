@@ -39,6 +39,14 @@ namespace DcsShiftTracker.Controllers
                 // Ochrona przed Open Redirect - przekierowanie tylko do adresów lokalnych
                 if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
                     return Redirect(returnUrl);
+
+                // Technolog nie prowadzi wpisów - zaczyna od trendów
+                var user = await _signInManager.UserManager.FindByNameAsync(model.UserName);
+                if (user != null && await _signInManager.UserManager.IsInRoleAsync(user, "Technolog") &&
+                    !await _signInManager.UserManager.IsInRoleAsync(user, "Operator") &&
+                    !await _signInManager.UserManager.IsInRoleAsync(user, "Admin"))
+                    return RedirectToAction("Index", "Trend");
+
                 return RedirectToAction("Index", "ShiftLog");
             }
 

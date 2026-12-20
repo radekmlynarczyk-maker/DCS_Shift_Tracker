@@ -15,14 +15,17 @@ Projekt na przedmiot **Programowanie aplikacji internetowych**
 
 - ASP.NET Core MVC (.NET 8), Razor
 - Entity Framework Core 8 (Code First) + SQL Server LocalDB
-- ASP.NET Core Identity (role: Admin, Operator), blokada konta po 5 błędnych logowaniach
+- ASP.NET Core Identity (role: Admin, Operator, Technolog), blokada konta po 5 błędnych logowaniach
+- Chart.js (lokalna kopia) - wykresy trendów
 - Bootstrap 5 i Bootstrap Icons (lokalne kopie), interfejs mobile-first
 - PWA: manifest i service worker (w pamięci podręcznej tylko pliki statyczne)
 
 ## Funkcje
 
 - lista zmian bieżącej zmiany roboczej oraz wpisów „z poprzedniej zmiany” (nieprzywrócone)
-- dodawanie, edycja, przywracanie wartości i usuwanie wpisów
+- dodawanie, edycja, przywracanie wartości (z potwierdzeniem) i usuwanie wpisów
+- tag punktu pomiarowego tylko z liter i cyfr (np. FIC102); MODE wybierany z listy
+  (AUTO, MAN, PROGRAM, REMOTE, IDLE); SP, OP, PV, HI_LIM, LO_LIM tylko jako liczby
 - kontynuacja wpisu: kolejna zmiana tego samego parametru jednym kliknięciem; przywrócenie
   zawsze wraca do wartości sprzed pierwszej zmiany w łańcuchu
 - dwa tryby widoku: każdy wpis osobno albo rozwijane grupy zmian jednego parametru
@@ -30,6 +33,8 @@ Projekt na przedmiot **Programowanie aplikacji internetowych**
 - zdanie zmiany (zestawienie do przekazania następnej zmianie)
 - zmiany robocze 12-godzinne: dzienna 06:00–18:00, nocna 18:00–06:00
 - panel administratora: historia wszystkich wpisów z filtrami, użytkownicy, obszary procesowe
+- technolog: historia wszystkich wpisów oraz trend graficzny punktu pomiarowego (wybór okresu,
+  koloru linii i widełek - dolnej i górnej granicy; punkty poza widełkami wyróżnione)
 
 ## Uruchomienie (Visual Studio 2022)
 
@@ -40,7 +45,7 @@ Projekt na przedmiot **Programowanie aplikacji internetowych**
    w Konsoli menedżera pakietów poleceniem `Update-Database`.
 
 Konta testowe (tylko do prac nad aplikacją): `admin / Admin123!`,
-`operator1 / Operator123!`, `operator2 / Operator123!`.
+`operator1 / Operator123!`, `operator2 / Operator123!`, `technolog1 / Technolog123!`.
 
 ## Struktura
 

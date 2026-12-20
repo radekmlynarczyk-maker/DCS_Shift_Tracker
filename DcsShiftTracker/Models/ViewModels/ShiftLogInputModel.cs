@@ -16,7 +16,7 @@ namespace DcsShiftTracker.Models.ViewModels
         [Required(ErrorMessage = "Proszę podać tag DCS.")]
         [Display(Name = "Tag DCS")]
         [MaxLength(30, ErrorMessage = "Tag może mieć maksymalnie 30 znaków.")]
-        [RegularExpression(@"^[A-Za-z0-9_\-\.]+$", ErrorMessage = "Dozwolone: litery, cyfry, myślnik, kropka, podkreślenie.")]
+        [RegularExpression(@"^[A-Za-z0-9]+$", ErrorMessage = "Tag może zawierać tylko litery i cyfry - bez spacji, myślników i innych znaków (np. FIC102).")]
         public string TagName { get; set; }
 
         [Required(ErrorMessage = "Wybierz parametr.")]

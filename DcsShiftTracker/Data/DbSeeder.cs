@@ -17,7 +17,7 @@ namespace DcsShiftTracker.Data
             var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
 
             // 1. Role
-            foreach (var role in new[] { "Admin", "Operator" })
+            foreach (var role in new[] { "Admin", "Operator", "Technolog" })
             {
                 if (!await roleManager.RoleExistsAsync(role))
                     await roleManager.CreateAsync(new IdentityRole(role));
@@ -27,6 +27,7 @@ namespace DcsShiftTracker.Data
             var admin = await EnsureUser(userManager, "admin", "Mistrz Zmiany", "KONSOLA-00", "Admin123!", "Admin");
             var op1 = await EnsureUser(userManager, "operator1", "Sterowniczy A", "KONSOLA-01", "Operator123!", "Operator");
             await EnsureUser(userManager, "operator2", "Sterowniczy B", "KONSOLA-02", "Operator123!", "Operator");
+            await EnsureUser(userManager, "technolog1", "Technolog procesu", null, "Technolog123!", "Technolog");
 
             // 3. Słownik obszarów
             if (!await context.ProcessAreas.AnyAsync())
@@ -49,19 +50,19 @@ namespace DcsShiftTracker.Data
                 context.ShiftLogs.AddRange(
                     new ShiftLog
                     {
-                        TagName = "FIC-102", ParameterType = "SP", OldValue = "45.0", NewValue = "52.0", Unit = "m3/h",
+                        TagName = "FIC102", ParameterType = "SP", OldValue = "45.0", NewValue = "52.0", Unit = "m³/h",
                         RequiresRevert = true, IsReverted = false, CreatedAt = now.AddMinutes(-90),
                         ShiftType = ShiftHelper.GetShiftName(now.AddMinutes(-90)), AreaId = areaA.Id, UserId = op1.Id
                     },
                     new ShiftLog
                     {
-                        TagName = "TIC-045", ParameterType = "OP", OldValue = "30", NewValue = "45", Unit = "%",
+                        TagName = "TIC045", ParameterType = "OP", OldValue = "30", NewValue = "45", Unit = "%",
                         RequiresRevert = false, IsReverted = false, CreatedAt = now.AddMinutes(-60),
                         ShiftType = ShiftHelper.GetShiftName(now.AddMinutes(-60)), AreaId = areaB.Id, UserId = op1.Id
                     },
                     new ShiftLog
                     {
-                        TagName = "PIC-008", ParameterType = "MODE", OldValue = "AUTO", NewValue = "MAN",
+                        TagName = "PIC008", ParameterType = "MODE", OldValue = "AUTO", NewValue = "MAN",
                         RequiresRevert = true, IsReverted = false, CreatedAt = now.AddMinutes(-30),
                         ShiftType = ShiftHelper.GetShiftName(now.AddMinutes(-30)), AreaId = areaA.Id, UserId = op1.Id,
                         Note = "Praca reczna"

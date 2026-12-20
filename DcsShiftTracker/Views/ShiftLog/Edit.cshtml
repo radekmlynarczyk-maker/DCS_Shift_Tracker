@@ -9,7 +9,8 @@
 
         <div class="mb-3">
             <label asp-for="TagName" class="form-label fw-bold"></label>
-            <input asp-for="TagName" class="form-control form-control-lg font-monospace text-uppercase" />
+            <input asp-for="TagName" class="form-control form-control-lg font-monospace text-uppercase"
+                   pattern="[A-Za-z0-9]+" title="Tylko litery i cyfry, bez spacji i myślników" data-tag-input />
             <span asp-validation-for="TagName" class="text-danger small"></span>
         </div>
         <div class="mb-3">
@@ -19,20 +20,26 @@
             </select>
             <span asp-validation-for="ParameterType" class="text-danger small"></span>
         </div>
-        <div class="row g-2 mb-3">
+        <div class="row g-2 mb-3" data-value-fields>
             <div class="col-6">
                 <label asp-for="OldValue" class="form-label fw-bold"></label>
-                <input asp-for="OldValue" class="form-control form-control-lg" />
+                <input asp-for="OldValue" class="form-control form-control-lg" inputmode="decimal" data-value-text />
+                <select name="OldValue" id="OldValue_Mode" class="form-select form-select-lg d-none" disabled data-value-mode aria-label="Tryb przed zmianą">
+                    @foreach (var m in ParameterTypes.ModeValues) { <option value="@m" selected="@(m == Model.OldValue)">@m</option> }
+                </select>
                 <span asp-validation-for="OldValue" class="text-danger small"></span>
             </div>
             <div class="col-6">
                 <label asp-for="NewValue" class="form-label fw-bold"></label>
-                <input asp-for="NewValue" class="form-control form-control-lg" />
+                <input asp-for="NewValue" class="form-control form-control-lg" inputmode="decimal" data-value-text />
+                <select name="NewValue" id="NewValue_Mode" class="form-select form-select-lg d-none" disabled data-value-mode aria-label="Tryb po zmianie">
+                    @foreach (var m in ParameterTypes.ModeValues) { <option value="@m" selected="@(m == Model.NewValue)">@m</option> }
+                </select>
                 <span asp-validation-for="NewValue" class="text-danger small"></span>
             </div>
         </div>
         <div class="row g-2 mb-3">
-            <div class="col-5">
+            <div class="col-5" data-unit-field>
                 <label asp-for="Unit" class="form-label"></label>
                 <input asp-for="Unit" class="form-control" />
                 <span asp-validation-for="Unit" class="text-danger small"></span>

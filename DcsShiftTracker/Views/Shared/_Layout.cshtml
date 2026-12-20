@@ -3,6 +3,8 @@
     var action = ViewContext.RouteData.Values["action"]?.ToString();
     var signedIn = User.Identity?.IsAuthenticated == true;
     var isAdmin = signedIn && User.IsInRole("Admin");
+    var isTechnolog = signedIn && User.IsInRole("Technolog");
+    var isOperator = signedIn && (User.IsInRole("Operator") || isAdmin);   // prowadzi wpisy zmian
 }
 <!DOCTYPE html>
 <html lang="pl" data-bs-theme="dark">
@@ -40,18 +42,39 @@
 
                     <div class="collapse navbar-collapse" id="mainNav">
                         <ul class="navbar-nav me-auto">
-                            <li class="nav-item">
-                                <a class="nav-link @(controller == "ShiftLog" && action != "Handover" ? "active" : "")"
-                                   asp-controller="ShiftLog" asp-action="Index">
-                                    <i class="bi bi-list-check" aria-hidden="true"></i> Moja zmiana
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link @(controller == "ShiftLog" && action == "Handover" ? "active" : "")"
-                                   asp-controller="ShiftLog" asp-action="Handover">
-                                    <i class="bi bi-file-earmark-text" aria-hidden="true"></i> Zdanie zmiany
-                                </a>
-                            </li>
+                            @if (isOperator)
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link @(controller == "ShiftLog" && action != "Handover" ? "active" : "")"
+                                       asp-controller="ShiftLog" asp-action="Index">
+                                        <i class="bi bi-list-check" aria-hidden="true"></i> Moja zmiana
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link @(controller == "ShiftLog" && action == "Handover" ? "active" : "")"
+                                       asp-controller="ShiftLog" asp-action="Handover">
+                                        <i class="bi bi-file-earmark-text" aria-hidden="true"></i> Zdanie zmiany
+                                    </a>
+                                </li>
+                            }
+                            @if (isAdmin || isTechnolog)
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link @(controller == "Trend" ? "active" : "")"
+                                       asp-controller="Trend" asp-action="Index">
+                                        <i class="bi bi-graph-up" aria-hidden="true"></i> Trendy
+                                    </a>
+                                </li>
+                            }
+                            @if (isTechnolog && !isAdmin)
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link @(controller == "Admin" && action == "History" ? "active" : "")"
+                                       asp-controller="Admin" asp-action="History">
+                                        <i class="bi bi-clock-history" aria-hidden="true"></i> Historia wpisów
+                                    </a>
+                                </li>
+                            }
 
                             @if (isAdmin)
                             {

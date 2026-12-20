@@ -88,7 +88,17 @@ else
                         <td>@item.CreatedAt.ToString("dd.MM.yyyy HH:mm")<br /><small class="text-secondary">@item.ShiftType</small></td>
                         <td>@(item.User?.FullName ?? "—")<br /><small class="text-secondary font-monospace">@item.User?.UserName</small></td>
                         <td>@(item.Area?.Name ?? "—")</td>
-                        <td class="font-monospace fw-bold">@item.TagName</td>
+                        <td class="font-monospace fw-bold">
+                            @if (ParameterTypes.IsNumeric(item.ParameterType))
+                            {
+                                <a asp-controller="Trend" asp-action="Index" asp-route-tag="@item.TagName" asp-route-param="@item.ParameterType"
+                                   class="link-info" title="Pokaż trend">@item.TagName <i class="bi bi-graph-up small" aria-hidden="true"></i></a>
+                            }
+                            else
+                            {
+                                @item.TagName
+                            }
+                        </td>
                         <td><span class="badge bg-secondary">@item.ParameterType</span></td>
                         <td>@item.OldValue → <strong>@item.NewValue</strong> @item.Unit</td>
                         <td>
