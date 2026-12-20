@@ -17,5 +17,7 @@ namespace DcsShiftTracker.Models.ViewModels
         public string ConsoleNumber { get; set; }
         public string Roles { get; set; }
         public int LogCount { get; set; }
+        public bool MustChangePassword { get; set; }
+        public bool IsCurrentUser { get; set; }
     }
 }

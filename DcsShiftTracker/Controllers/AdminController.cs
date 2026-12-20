@@ -1,6 +1,7 @@
 using DcsShiftTracker.Data;
 using DcsShiftTracker.Models;
 using DcsShiftTracker.Models.ViewModels;
+using DcsShiftTracker.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -110,6 +111,7 @@ namespace DcsShiftTracker.Controllers
                     .ToListAsync())
                 .ToDictionary(x => x.UserId, x => x.Count);
 
+            var currentUserId = _userManager.GetUserId(User);
             var items = new List<UserListItem>();
             foreach (var user in users)
             {
@@ -121,7 +123,9 @@ namespace DcsShiftTracker.Controllers
                     FullName = user.FullName,
                     ConsoleNumber = user.ConsoleNumber,
                     Roles = string.Join(", ", roles),
-                    LogCount = counts.TryGetValue(user.Id, out var count) ? count : 0
+                    LogCount = counts.TryGetValue(user.Id, out var count) ? count : 0,
+                    MustChangePassword = user.MustChangePassword,
+                    IsCurrentUser = user.Id == currentUserId
                 });
             }
 
@@ -159,24 +163,19 @@ namespace DcsShiftTracker.Controllers
                 Email = userName + "@dcs.local",
                 EmailConfirmed = true,
                 FullName = model.FullName.Trim(),
-                ConsoleNumber = string.IsNullOrWhiteSpace(model.ConsoleNumber) ? null : model.ConsoleNumber.Trim()
+                ConsoleNumber = string.IsNullOrWhiteSpace(model.ConsoleNumber) ? null : model.ConsoleNumber.Trim(),
+                MustChangePassword = true            // przy pierwszym logowaniu obowiązkowa zmiana hasła
             };
 
-            var result = await _userManager.CreateAsync(user, model.Password);
+            // Hasło nie jest wpisywane przez administratora - system losuje hasło tymczasowe
+            var temporaryPassword = PasswordGenerator.Generate();
+            var result = await _userManager.CreateAsync(user, temporaryPassword);
             if (!result.Succeeded)
             {
-                // Wszystkie niespełnione wymagania hasła w jednym komunikacie (pole pokazuje jeden błąd)
-                var passwordErrors = result.Errors
-                    .Where(e => e.Code.StartsWith("Password"))
-                    .Select(TranslateError)
-                    .ToList();
-                if (passwordErrors.Count > 0)
-                    ModelState.AddModelError(nameof(model.Password), string.Join(" ", passwordErrors));
-
-                foreach (var error in result.Errors.Where(e => !e.Code.StartsWith("Password")))
+                foreach (var error in result.Errors)
                 {
                     var field = error.Code.Contains("UserName") ? nameof(model.UserName) : string.Empty;
-                    ModelState.AddModelError(field, TranslateError(error));
+                    ModelState.AddModelError(field, IdentityErrorTranslator.Translate(error));
                 }
 
                 ViewBag.Roles = GetRoleItems(model.Role);
@@ -192,8 +191,70 @@ namespace DcsShiftTracker.Controllers
                 return View(model);
             }
 
-            TempData["Success"] = $"Utworzono konto {user.UserName} ({model.Role}).";
-            return RedirectToAction(nameof(Users));
+            return ShowTemporaryPassword(user, temporaryPassword, isReset: false);
+        }
+
+        // POST: /Admin/ResetPassword/{id}  - nowe hasło tymczasowe dla użytkownika, który zapomniał hasła
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> ResetPassword(string id)
+        {
+            var user = await _userManager.FindByIdAsync(id ?? string.Empty);
+            if (user == null) return NotFound();
+
+            if (user.Id == _userManager.GetUserId(User))
+            {
+                TempData["Error"] = "Własne hasło zmień w menu „Zmień hasło”.";
+                return RedirectToAction(nameof(Users));
+            }
+
+            // Reset tokenem Identity: walidacja nowego hasła i zmiana znacznika bezpieczeństwa w jednej operacji
+            // (dotychczasowe sesje użytkownika zostaną unieważnione)
+            var temporaryPassword = PasswordGenerator.Generate();
+            var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+            var result = await _userManager.ResetPasswordAsync(user, token, temporaryPassword);
+            if (!result.Succeeded)
+            {
+                TempData["Error"] = "Nie udało się zresetować hasła: " +
+                    string.Join(" ", result.Errors.Select(IdentityErrorTranslator.Translate));
+                return RedirectToAction(nameof(Users));
+            }
+
+            user.MustChangePassword = true;
+            await _userManager.UpdateAsync(user);
+            await _userManager.SetLockoutEndDateAsync(user, null);      // odblokowanie po nieudanych logowaniach
+            await _userManager.ResetAccessFailedCountAsync(user);
+
+            return ShowTemporaryPassword(user, temporaryPassword, isReset: true);
+        }
+
+        // GET: /Admin/TemporaryPassword  - jednorazowe wyświetlenie hasła tymczasowego
+        [HttpGet]
+        [Authorize(Roles = "Admin")]
+        public IActionResult TemporaryPassword()
+        {
+            if (TempData["TempPassword"] is not string password)
+                return RedirectToAction(nameof(Users));          // hasło pokazywane jest tylko raz
+
+            Response.Headers["Cache-Control"] = "no-store";      // strona z hasłem nie trafia do pamięci podręcznej
+            return View(new TemporaryPasswordViewModel
+            {
+                UserName = TempData["TempPasswordUser"] as string,
+                FullName = TempData["TempPasswordName"] as string,
+                Password = password,
+                IsReset = TempData["TempPasswordReset"] as string == "1"
+            });
+        }
+
+        // Wzorzec Post/Redirect/Get: hasło przekazywane jednorazowo przez TempData (zaszyfrowane ciasteczko)
+        private IActionResult ShowTemporaryPassword(AppUser user, string password, bool isReset)
+        {
+            TempData["TempPassword"] = password;
+            TempData["TempPasswordUser"] = user.UserName;
+            TempData["TempPasswordName"] = user.FullName;
+            TempData["TempPasswordReset"] = isReset ? "1" : "0";
+            return RedirectToAction(nameof(TemporaryPassword));
         }
 
         private async Task<List<SelectListItem>> GetOperatorsAsync(string selected)
@@ -216,19 +277,5 @@ namespace DcsShiftTracker.Controllers
             AllowedRoles
                 .Select(r => new SelectListItem { Value = r, Text = r, Selected = r == selected })
                 .ToList();
-
-        // Polskie komunikaty dla najczęstszych błędów ASP.NET Core Identity
-        private static string TranslateError(IdentityError error) => error.Code switch
-        {
-            "DuplicateUserName" => "Login jest już zajęty.",
-            "InvalidUserName" => "Login zawiera niedozwolone znaki.",
-            "PasswordTooShort" => "Hasło jest za krótkie.",
-            "PasswordRequiresDigit" => "Hasło musi zawierać cyfrę.",
-            "PasswordRequiresUpper" => "Hasło musi zawierać wielką literę.",
-            "PasswordRequiresLower" => "Hasło musi zawierać małą literę.",
-            "PasswordRequiresNonAlphanumeric" => "Hasło musi zawierać znak specjalny (np. ! # @).",
-            "PasswordRequiresUniqueChars" => "Hasło musi zawierać więcej różnych znaków.",
-            _ => error.Description
-        };
     }
 }

@@ -31,16 +31,15 @@
                         <span asp-validation-for="Role" class="text-danger small"></span>
                     </div>
                 </div>
-                <div class="mb-3">
-                    <label asp-for="Password" class="form-label fw-bold"></label>
-                    <input asp-for="Password" class="form-control" autocomplete="new-password" />
-                    <div class="form-text">Min. 8 znaków: wielka i mała litera, cyfra oraz znak specjalny.</div>
-                    <span asp-validation-for="Password" class="text-danger small"></span>
-                </div>
-                <div class="mb-4">
-                    <label asp-for="ConfirmPassword" class="form-label fw-bold"></label>
-                    <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
-                    <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                <ul class="small text-secondary mb-3 ps-3">
+                    <li><strong>Operator</strong> - prowadzi wpisy zmian nastaw, przywraca parametry i zdaje zmianę.</li>
+                    <li><strong>Technolog</strong> - tylko podgląd: historia wszystkich wpisów i trendy, bez dodawania nastaw.</li>
+                    <li><strong>Admin</strong> - wszystko powyżej oraz konta użytkowników i obszary.</li>
+                </ul>
+                <div class="alert alert-info small mb-4" role="note">
+                    <i class="bi bi-key" aria-hidden="true"></i>
+                    Hasło tymczasowe zostanie wygenerowane automatycznie i pokazane jeden raz po utworzeniu konta.
+                    Użytkownik ustawi własne hasło przy pierwszym logowaniu.
                 </div>
 
                 <div class="d-flex gap-2">

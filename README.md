@@ -33,6 +33,8 @@ Projekt na przedmiot **Programowanie aplikacji internetowych**
 - zdanie zmiany (zestawienie do przekazania następnej zmianie)
 - zmiany robocze 12-godzinne: dzienna 06:00–18:00, nocna 18:00–06:00
 - panel administratora: historia wszystkich wpisów z filtrami, użytkownicy, obszary procesowe
+- konta: hasło tymczasowe losowane przy zakładaniu konta (pokazywane administratorowi jeden raz),
+  obowiązkowa zmiana przy pierwszym logowaniu, „Zmień hasło” dla każdego, reset hasła przez administratora
 - technolog: historia wszystkich wpisów oraz trend graficzny punktu pomiarowego (wybór okresu,
   koloru linii i widełek - dolnej i górnej granicy; punkty poza widełkami wyróżnione)
 

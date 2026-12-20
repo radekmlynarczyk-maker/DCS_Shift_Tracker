@@ -16,6 +16,10 @@ namespace DcsShiftTracker.Models
         [MaxLength(20)]
         public string ConsoleNumber { get; set; }
 
+        // Hasło nadane przez administratora - przy logowaniu trzeba ustawić własne
+        [Display(Name = "Wymagana zmiana hasła:")]
+        public bool MustChangePassword { get; set; }
+
         // Relacja 1:N - jeden operator posiada wiele wpisów
         public virtual List<ShiftLog> ShiftLogs { get; set; }
     }

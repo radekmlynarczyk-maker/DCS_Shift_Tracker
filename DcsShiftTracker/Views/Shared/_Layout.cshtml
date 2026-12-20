@@ -93,9 +93,11 @@
                         </ul>
 
                         <div class="d-flex align-items-center gap-2 py-2 py-md-0">
-                            <span class="small text-secondary">
+                            <a class="small link-secondary text-decoration-none" asp-controller="Account" asp-action="ChangePassword"
+                               title="Zmień hasło">
                                 <i class="bi bi-person-circle" aria-hidden="true"></i> @User.Identity.Name
-                            </span>
+                                <i class="bi bi-key ms-1" aria-hidden="true"></i><span class="visually-hidden">Zmień hasło</span>
+                            </a>
                             <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
                                 <button type="submit" class="btn btn-sm btn-outline-secondary">
                                     <i class="bi bi-box-arrow-right" aria-hidden="true"></i> Wyloguj

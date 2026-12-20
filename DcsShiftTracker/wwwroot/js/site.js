@@ -240,6 +240,33 @@
         });
     }
 
+    // 3a. Kopiowanie wartości pola (np. hasła tymczasowego) przyciskiem z data-copy-target
+    document.querySelectorAll('[data-copy-target]').forEach(function (button) {
+        const field = document.getElementById(button.dataset.copyTarget);
+        if (!field) return;
+        const original = button.innerHTML;
+        button.addEventListener('click', function () {
+            const done = function () {
+                button.innerHTML = '<i class="bi bi-check2"></i>';
+                setTimeout(function () { button.innerHTML = original; }, 2000);
+            };
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(field.value).then(done, function () { field.select(); document.execCommand('copy'); done(); });
+            } else {
+                field.select();
+                document.execCommand('copy');
+                done();
+            }
+        });
+    });
+
+    // 3b. Formularze wymagające potwierdzenia (np. reset hasła)
+    document.querySelectorAll('form[data-confirm]').forEach(function (form) {
+        form.addEventListener('submit', function (e) {
+            if (!window.confirm(form.dataset.confirm)) e.preventDefault();
+        });
+    });
+
     // 4. Rejestracja service workera (PWA - instalacja na telefonie, strona offline)
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', function () {

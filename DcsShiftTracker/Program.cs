@@ -1,5 +1,7 @@
 using DcsShiftTracker.Data;
+using DcsShiftTracker.Filters;
 using DcsShiftTracker.Models;
+using DcsShiftTracker.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -24,6 +26,7 @@ builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
     options.User.RequireUniqueEmail = false;
 })
 .AddEntityFrameworkStores<ApplicationDbContext>()
+.AddClaimsPrincipalFactory<AppClaimsPrincipalFactory>()   // informacja o haśle tymczasowym w ciasteczku
 .AddDefaultTokenProviders();
 
 builder.Services.ConfigureApplicationCookie(options =>
@@ -41,6 +44,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.AddControllersWithViews(options =>
 {
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+    options.Filters.Add<MustChangePasswordFilter>();   // hasło tymczasowe -> obowiązkowa zmiana
 });
 
 var app = builder.Build();
