@@ -31,6 +31,14 @@
                     </div>
                     <div class="d-flex justify-content-between small mt-2 pt-2 border-top">
                         <span><i class="bi bi-display" aria-hidden="true"></i> @(string.IsNullOrEmpty(u.ConsoleNumber) ? "—" : u.ConsoleNumber)</span>
+                        <form asp-action="SetBrigade" asp-route-id="@u.Id" method="post" class="d-flex align-items-center gap-1">
+                            <label for="brigade_@u.Id" class="text-secondary">Brygada</label>
+                            <select id="brigade_@u.Id" name="brigade" class="form-select form-select-sm py-0 brigade-select" onchange="this.form.submit()">
+                                <option value="">—</option>
+                                @foreach (var b in Brigades.All) { <option value="@b" selected="@(u.Brigade == b)">@b</option> }
+                            </select>
+                            <noscript><button type="submit" class="btn btn-sm btn-outline-secondary">Zapisz</button></noscript>
+                        </form>
                         <a asp-action="History" asp-route-Operator="@u.Id" class="link-info">Wpisy: @u.LogCount</a>
                     </div>
                     @if (!u.IsCurrentUser)

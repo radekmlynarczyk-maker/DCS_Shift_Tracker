@@ -35,7 +35,9 @@ Projekt na przedmiot **Programowanie aplikacji internetowych**
   wpisy tej zmiany są zablokowane do edycji
 - archiwum raportów (kopia z chwili wysłania) z filtrami - podgląd pracy innych zmian
 - zmiany robocze 12-godzinne: dzienna 06:00–18:00, nocna 18:00–06:00
-- panel administratora: historia wszystkich wpisów z filtrami, użytkownicy, obszary procesowe
+- panel administratora: historia wszystkich wpisów z filtrami (tag, parametr, operator, status,
+  okres, zmiana, obszar, brygada) i stronicowaniem, użytkownicy, obszary procesowe
+- brygady A–D: przypisanie przy zakładaniu konta i na liście użytkowników, filtr w historii i archiwum
 - konta: hasło tymczasowe losowane przy zakładaniu konta (pokazywane administratorowi jeden raz),
   obowiązkowa zmiana przy pierwszym logowaniu, „Zmień hasło” dla każdego, reset hasła przez administratora
 - technolog: historia wszystkich wpisów oraz trend graficzny punktu pomiarowego (wybór okresu,

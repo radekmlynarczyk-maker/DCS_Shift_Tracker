@@ -55,6 +55,10 @@ namespace DcsShiftTracker.Models
         [DisplayFormat(DataFormatString = "{0:dd.MM.yyyy HH:mm}")]
         public DateTime ShiftStart { get; set; }
 
+        [Display(Name = "Brygada:")]
+        [MaxLength(1)]
+        public string Brigade { get; set; }      // brygada operatora w chwili wysłania
+
         [Display(Name = "Wysłano:")]
         [DisplayFormat(DataFormatString = "{0:dd.MM.yyyy HH:mm}")]
         public DateTime SubmittedAt { get; set; }

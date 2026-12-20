@@ -49,9 +49,16 @@
                     }
                 </select>
             </div>
+            <div class="col-6 col-md-1">
+                <label for="fBrigade" class="form-label small text-secondary">Brygada</label>
+                <select id="fBrigade" name="brigade" class="form-select form-select-sm">
+                    <option value="">—</option>
+                    @foreach (var b in Brigades.All) { <option value="@b" selected="@(Model.Brigade == b)">@b</option> }
+                </select>
+            </div>
             @if (!Model.Mine)
             {
-                <div class="col-12 col-md-3">
+                <div class="col-6 col-md-2">
                     <label for="fOperator" class="form-label small text-secondary">Operator</label>
                     <select id="fOperator" name="operator" class="form-select form-select-sm"
                             asp-items="(IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Operators">
@@ -85,7 +92,8 @@ else
                         <div class="d-flex justify-content-between align-items-start gap-2">
                             <div>
                                 <div class="fw-bold">@r.ShiftStart.ToString("dd.MM.yyyy") &middot; zmiana @r.ShiftType.ToLower()</div>
-                                <div class="small text-secondary">@(r.User?.FullName ?? "—") <span class="font-monospace">(@r.User?.UserName)</span></div>
+                                <div class="small text-secondary">@(r.User?.FullName ?? "—") <span class="font-monospace">(@r.User?.UserName)</span>
+                                    @if (!string.IsNullOrEmpty(r.Brigade)) { <span class="badge bg-dark border ms-1">bryg. @r.Brigade</span> }</div>
                             </div>
                             <span class="badge @r.Status.BadgeClass()">@r.Status.ToLabel()</span>
                         </div>
@@ -109,7 +117,8 @@ else
                     <li class="page-item @(p == Model.Page ? "active" : "")">
                         <a class="page-link" asp-action="Index" asp-route-page="@p" asp-route-mine="@Model.Mine"
                            asp-route-from="@Model.From?.ToString("yyyy-MM-dd")" asp-route-to="@Model.To?.ToString("yyyy-MM-dd")"
-                           asp-route-shift="@Model.Shift" asp-route-status="@Model.Status" asp-route-operator="@Model.Operator">@p</a>
+                           asp-route-shift="@Model.Shift" asp-route-status="@Model.Status" asp-route-operator="@Model.Operator"
+                           asp-route-brigade="@Model.Brigade">@p</a>
                     </li>
                 }
             </ul>

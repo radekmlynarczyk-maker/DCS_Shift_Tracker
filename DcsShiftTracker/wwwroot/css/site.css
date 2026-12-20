@@ -150,3 +150,9 @@ details.log-group.border-danger {
     color: var(--bs-body-color);
 }
 
+/* Lista użytkowników: wybór brygady */
+.brigade-select {
+    width: auto;
+    min-width: 3.5rem;
+}
+

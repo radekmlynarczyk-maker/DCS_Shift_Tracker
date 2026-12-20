@@ -29,6 +29,10 @@ namespace DcsShiftTracker.Data
             var op2 = await EnsureUser(userManager, "operator2", "Sterowniczy B", "KONSOLA-02", "Operator123!", "Operator");
             await EnsureUser(userManager, "technolog1", "Technolog procesu", null, "Technolog123!", "Technolog");
 
+            // Brygady kont testowych (także dla baz utworzonych przed wprowadzeniem brygad)
+            await EnsureBrigade(userManager, op1, "A");
+            await EnsureBrigade(userManager, op2, "B");
+
             // 3. Słownik obszarów
             if (!await context.ProcessAreas.AnyAsync())
             {
@@ -79,7 +83,7 @@ namespace DcsShiftTracker.Data
                 context.HandoverReports.AddRange(
                     new HandoverReport
                     {
-                        UserId = op1.Id, ShiftType = ShiftHelper.Day, ShiftStart = yesterdayDay,
+                        UserId = op1.Id, Brigade = "A", ShiftType = ShiftHelper.Day, ShiftStart = yesterdayDay,
                         SubmittedAt = yesterdayDay.AddHours(11.75),
                         SummaryText = "ZDANIE ZMIANY - Dzienna - operator1\n\nDO PRZYWROCENIA (0):\n- brak\n\n" +
                                       "ZMIANY TRWALE (1):\n- TIC045 SP: 120 -> 118 °C\n\nPRZYWROCONE W TRAKCIE ZMIANY (1):\n- FIC102 SP: wrocono do 45",
@@ -89,7 +93,7 @@ namespace DcsShiftTracker.Data
                     },
                     new HandoverReport
                     {
-                        UserId = op2.Id, ShiftType = ShiftHelper.Night, ShiftStart = yesterdayNight,
+                        UserId = op2.Id, Brigade = "B", ShiftType = ShiftHelper.Night, ShiftStart = yesterdayNight,
                         SubmittedAt = yesterdayNight.AddHours(11.8),
                         SummaryText = "ZDANIE ZMIANY - Nocna - operator2\n\nDO PRZYWROCENIA (1):\n- PIC008 MODE: AUTO -> MAN (wrocic do AUTO)\n\n" +
                                       "ZMIANY TRWALE (0):\n- brak\n\nPRZYWROCONE W TRAKCIE ZMIANY (0):\n- brak",
@@ -99,6 +103,13 @@ namespace DcsShiftTracker.Data
                     });
                 await context.SaveChangesAsync();
             }
+        }
+
+        private static async Task EnsureBrigade(UserManager<AppUser> um, AppUser user, string brigade)
+        {
+            if (user == null || user.Brigade != null) return;
+            user.Brigade = brigade;
+            await um.UpdateAsync(user);
         }
 
         private static async Task<AppUser> EnsureUser(UserManager<AppUser> um, string login, string fullName,

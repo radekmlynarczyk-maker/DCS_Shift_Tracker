@@ -1,8 +1,13 @@
 @model AdminHistoryViewModel
 @{
     ViewData["Title"] = "Historia wpisów";
-    var total = (int)ViewBag.TotalCount;
-    var limit = (int)ViewBag.Limit;
+    // Parametry filtrów do linków stronicowania
+    var routeData = new Dictionary<string, string>
+    {
+        ["Tag"] = Model.Tag, ["Param"] = Model.Param, ["Operator"] = Model.Operator, ["Status"] = Model.Status,
+        ["From"] = Model.From?.ToString("yyyy-MM-dd"), ["To"] = Model.To?.ToString("yyyy-MM-dd"),
+        ["Shift"] = Model.Shift, ["AreaId"] = Model.AreaId?.ToString(), ["Brigade"] = Model.Brigade
+    }.Where(kv => !string.IsNullOrEmpty(kv.Value)).ToDictionary(kv => kv.Key, kv => kv.Value);
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -43,6 +48,37 @@
                 </select>
             </div>
         </div>
+        <div class="row g-2 mt-1">
+            <div class="col-6 col-md-2">
+                <label for="From" class="form-label small">Od dnia</label>
+                <input id="From" name="From" type="date" class="form-control" value="@Model.From?.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="To" class="form-label small">Do dnia</label>
+                <input id="To" name="To" type="date" class="form-control" value="@Model.To?.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-4 col-md-2">
+                <label for="Shift" class="form-label small">Zmiana</label>
+                <select id="Shift" name="Shift" class="form-select">
+                    <option value="">wszystkie</option>
+                    <option value="@ShiftHelper.Day" selected="@(Model.Shift == ShiftHelper.Day)">Dzienna</option>
+                    <option value="@ShiftHelper.Night" selected="@(Model.Shift == ShiftHelper.Night)">Nocna</option>
+                </select>
+            </div>
+            <div class="col-4 col-md-2">
+                <label for="Brigade" class="form-label small">Brygada</label>
+                <select id="Brigade" name="Brigade" class="form-select">
+                    <option value="">wszystkie</option>
+                    @foreach (var b in Brigades.All) { <option value="@b" selected="@(Model.Brigade == b)">@b</option> }
+                </select>
+            </div>
+            <div class="col-4 col-md-4">
+                <label for="AreaId" class="form-label small">Obszar</label>
+                <select id="AreaId" name="AreaId" asp-items="(IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Areas" class="form-select">
+                    <option value="">wszystkie</option>
+                </select>
+            </div>
+        </div>
         <div class="d-flex gap-2 mt-3">
             <button type="submit" class="btn btn-primary"><i class="bi bi-funnel" aria-hidden="true"></i> Filtruj</button>
             <a asp-action="History" class="btn btn-outline-secondary">Wyczyść</a>
@@ -51,11 +87,8 @@
 </form>
 
 <p class="small text-secondary mb-2">
-    Znaleziono wpisów: <strong>@total</strong>
-    @if (total > limit)
-    {
-        <span class="text-warning">&middot; pokazano @limit najnowszych, zawęź filtry, aby zobaczyć starsze</span>
-    }
+    Znaleziono wpisów: <strong>@Model.TotalCount</strong>
+    @if (Model.TotalPages > 1) { <span>&middot; strona @Model.Page z @Model.TotalPages</span> }
 </p>
 
 @if (!Model.Items.Any())
@@ -86,7 +119,8 @@ else
                 {
                     <tr>
                         <td>@item.CreatedAt.ToString("dd.MM.yyyy HH:mm")<br /><small class="text-secondary">@item.ShiftType</small></td>
-                        <td>@(item.User?.FullName ?? "—")<br /><small class="text-secondary font-monospace">@item.User?.UserName</small></td>
+                        <td>@(item.User?.FullName ?? "—")<br /><small class="text-secondary font-monospace">@item.User?.UserName</small>
+                            @if (!string.IsNullOrEmpty(item.User?.Brigade)) { <span class="badge bg-dark border ms-1">bryg. @item.User.Brigade</span> }</td>
                         <td>@(item.Area?.Name ?? "—")</td>
                         <td class="font-monospace fw-bold">
                             @if (ParameterTypes.IsNumeric(item.ParameterType))
@@ -125,4 +159,26 @@ else
             </tbody>
         </table>
     </div>
+
+    @if (Model.TotalPages > 1)
+    {
+        var first = Math.Max(1, Model.Page - 3);
+        var last = Math.Min(Model.TotalPages, Model.Page + 3);
+        <nav aria-label="Strony historii">
+            <ul class="pagination pagination-sm justify-content-center flex-wrap">
+                <li class="page-item @(Model.Page == 1 ? "disabled" : "")">
+                    <a class="page-link" asp-action="History" asp-all-route-data="routeData" asp-route-Page="@(Model.Page - 1)" aria-label="Poprzednia">&laquo;</a>
+                </li>
+                @for (var p = first; p <= last; p++)
+                {
+                    <li class="page-item @(p == Model.Page ? "active" : "")">
+                        <a class="page-link" asp-action="History" asp-all-route-data="routeData" asp-route-Page="@p">@p</a>
+                    </li>
+                }
+                <li class="page-item @(Model.Page == Model.TotalPages ? "disabled" : "")">
+                    <a class="page-link" asp-action="History" asp-all-route-data="routeData" asp-route-Page="@(Model.Page + 1)" aria-label="Następna">&raquo;</a>
+                </li>
+            </ul>
+        </nav>
+    }
 }

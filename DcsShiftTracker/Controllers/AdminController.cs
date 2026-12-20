@@ -18,7 +18,6 @@ namespace DcsShiftTracker.Controllers
     public class AdminController : Controller
     {
         // Maksymalna liczba wierszy historii na jednej stronie (ochrona przed bardzo dużymi zapytaniami)
-        private const int HistoryLimit = 300;
 
         // Role, które administrator może nadać (whitelist po stronie serwera)
         private static readonly string[] AllowedRoles = { "Operator", "Technolog", "Admin" };
@@ -63,6 +62,25 @@ namespace DcsShiftTracker.Controllers
             if (!string.IsNullOrWhiteSpace(filter.Operator))
                 query = query.Where(s => s.UserId == filter.Operator);
 
+            // Okres (cały dzień "do"), zmiana, obszar i brygada operatora
+            if (filter.From.HasValue)
+                query = query.Where(s => s.CreatedAt >= filter.From.Value.Date);
+            if (filter.To.HasValue)
+                query = query.Where(s => s.CreatedAt < filter.To.Value.Date.AddDays(1));
+
+            if (filter.Shift == ShiftHelper.Day || filter.Shift == ShiftHelper.Night)
+                query = query.Where(s => s.ShiftType == filter.Shift);
+            else
+                filter.Shift = null;
+
+            if (filter.AreaId.HasValue)
+                query = query.Where(s => s.AreaId == filter.AreaId);
+
+            if (Brigades.IsValid(filter.Brigade))
+                query = query.Where(s => s.User.Brigade == filter.Brigade);
+            else
+                filter.Brigade = null;
+
             switch (filter.Status)
             {
                 case "pending":   // tymczasowe, jeszcze nieprzywrócone
@@ -79,13 +97,19 @@ namespace DcsShiftTracker.Controllers
                     break;
             }
 
-            ViewBag.TotalCount = await query.CountAsync();
-            ViewBag.Limit = HistoryLimit;
-
+            // Stronicowanie zamiast stałego limitu - dostęp do całej historii
+            filter.TotalCount = await query.CountAsync();
+            filter.Page = Math.Clamp(filter.Page, 1, filter.TotalPages);
             filter.Items = await query
                 .OrderByDescending(s => s.CreatedAt)
                 .ThenByDescending(s => s.Id)
-                .Take(HistoryLimit)
+                .Skip((filter.Page - 1) * AdminHistoryViewModel.PageSize)
+                .Take(AdminHistoryViewModel.PageSize)
+                .ToListAsync();
+
+            ViewBag.Areas = await _context.ProcessAreas.AsNoTracking()
+                .OrderBy(a => a.Name)
+                .Select(a => new SelectListItem { Value = a.Id.ToString(), Text = a.Name, Selected = a.Id == filter.AreaId })
                 .ToListAsync();
 
             ViewBag.Operators = await GetOperatorsAsync(filter.Operator);
@@ -122,6 +146,7 @@ namespace DcsShiftTracker.Controllers
                     UserName = user.UserName,
                     FullName = user.FullName,
                     ConsoleNumber = user.ConsoleNumber,
+                    Brigade = user.Brigade,
                     Roles = string.Join(", ", roles),
                     LogCount = counts.TryGetValue(user.Id, out var count) ? count : 0,
                     MustChangePassword = user.MustChangePassword,
@@ -150,6 +175,9 @@ namespace DcsShiftTracker.Controllers
             if (!AllowedRoles.Contains(model.Role))
                 ModelState.AddModelError(nameof(model.Role), "Niedozwolona rola.");
 
+            if (!string.IsNullOrEmpty(model.Brigade) && !Brigades.IsValid(model.Brigade))
+                ModelState.AddModelError(nameof(model.Brigade), "Niedozwolona brygada.");
+
             if (!ModelState.IsValid)
             {
                 ViewBag.Roles = GetRoleItems(model.Role);
@@ -164,6 +192,7 @@ namespace DcsShiftTracker.Controllers
                 EmailConfirmed = true,
                 FullName = model.FullName.Trim(),
                 ConsoleNumber = string.IsNullOrWhiteSpace(model.ConsoleNumber) ? null : model.ConsoleNumber.Trim(),
+                Brigade = string.IsNullOrEmpty(model.Brigade) ? null : model.Brigade,
                 MustChangePassword = true            // przy pierwszym logowaniu obowiązkowa zmiana hasła
             };
 
@@ -192,6 +221,29 @@ namespace DcsShiftTracker.Controllers
             }
 
             return ShowTemporaryPassword(user, temporaryPassword, isReset: false);
+        }
+
+        // POST: /Admin/SetBrigade/{id}  - przypisanie konta do brygady (lub usunięcie przypisania)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> SetBrigade(string id, string brigade)
+        {
+            var user = await _userManager.FindByIdAsync(id ?? string.Empty);
+            if (user == null) return NotFound();
+
+            if (!string.IsNullOrEmpty(brigade) && !Brigades.IsValid(brigade))
+            {
+                TempData["Error"] = "Niedozwolona brygada.";
+                return RedirectToAction(nameof(Users));
+            }
+
+            user.Brigade = string.IsNullOrEmpty(brigade) ? null : brigade;
+            await _userManager.UpdateAsync(user);
+            TempData["Success"] = user.Brigade == null
+                ? $"Usunięto przypisanie {user.UserName} do brygady."
+                : $"{user.UserName} przypisano do brygady {user.Brigade}.";
+            return RedirectToAction(nameof(Users));
         }
 
         // POST: /Admin/ResetPassword/{id}  - nowe hasło tymczasowe dla użytkownika, który zapomniał hasła

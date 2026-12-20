@@ -49,6 +49,11 @@ namespace DcsShiftTracker.Controllers
             else
                 filter.Shift = null;
 
+            if (Brigades.IsValid(filter.Brigade))
+                query = query.Where(r => r.Brigade == filter.Brigade);
+            else
+                filter.Brigade = null;
+
             if (Enum.TryParse<ReportStatus>(filter.Status, out var status))
                 query = query.Where(r => r.Status == status);
             else

@@ -10,6 +10,7 @@ namespace DcsShiftTracker.Models.ViewModels
         public DateTime? To { get; set; }
         public string Shift { get; set; }        // Dzienna / Nocna
         public string Operator { get; set; }     // Id użytkownika
+        public string Brigade { get; set; }
         public string Status { get; set; }       // Submitted / Approved / Returned
         public bool Mine { get; set; }           // tylko moje raporty
         public int Page { get; set; } = 1;

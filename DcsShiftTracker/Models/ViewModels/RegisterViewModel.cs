@@ -23,6 +23,9 @@ namespace DcsShiftTracker.Models.ViewModels
         [Display(Name = "Numer konsoli:")]
         public string ConsoleNumber { get; set; }
 
+        [Display(Name = "Brygada:")]
+        public string Brigade { get; set; }
+
         [Display(Name = "Rola:")]
         public string Role { get; set; } = "Operator";
     }

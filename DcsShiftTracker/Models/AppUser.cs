@@ -16,6 +16,10 @@ namespace DcsShiftTracker.Models
         [MaxLength(20)]
         public string ConsoleNumber { get; set; }
 
+        [Display(Name = "Brygada:")]
+        [MaxLength(1)]
+        public string Brigade { get; set; }
+
         // Hasło nadane przez administratora - przy logowaniu trzeba ustawić własne
         [Display(Name = "Wymagana zmiana hasła:")]
         public bool MustChangePassword { get; set; }

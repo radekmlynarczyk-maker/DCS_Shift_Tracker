@@ -31,6 +31,14 @@
                         <span asp-validation-for="Role" class="text-danger small"></span>
                     </div>
                 </div>
+                <div class="mb-3">
+                    <label asp-for="Brigade" class="form-label"></label>
+                    <select asp-for="Brigade" class="form-select">
+                        <option value="">— brak —</option>
+                        @foreach (var b in Brigades.All) { <option value="@b">Brygada @b</option> }
+                    </select>
+                    <span asp-validation-for="Brigade" class="text-danger small"></span>
+                </div>
                 <ul class="small text-secondary mb-3 ps-3">
                     <li><strong>Operator</strong> - prowadzi wpisy zmian nastaw, przywraca parametry i zdaje zmianę.</li>
                     <li><strong>Technolog</strong> - tylko podgląd: historia wszystkich wpisów i trendy, bez dodawania nastaw.</li>

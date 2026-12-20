@@ -370,6 +370,7 @@ namespace DcsShiftTracker.Controllers
             }
 
             report.ShiftType = summary.ShiftName;
+            report.Brigade = (await _context.Users.FindAsync(uid))?.Brigade;   // brygada w chwili wysłania
             report.SubmittedAt = now;
             report.SummaryText = summary.SummaryText;
             report.PendingCount = summary.PendingReverts.Count();
